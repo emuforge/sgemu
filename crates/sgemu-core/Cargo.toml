@@ -1,0 +1,21 @@
+[package]
+name = "sgemu-core"
+description = "The SG-1000 as a library: a core that any front end can be built on."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+chip-sn76489 = { path = "../chip-sn76489" }
+chip-tms9918 = { path = "../chip-tms9918" }
+chip-z80 = { path = "../chip-z80" }
+forge-state.workspace = true
+# The SHA-1 of a cartridge's data, which names its board in our table and the title in results.
+sha1_smol = "1"

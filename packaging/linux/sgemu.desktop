@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=sgemu
+Comment=SG-1000 emulator
+Exec=sgemu %f
+Icon=sgemu
+Terminal=false
+Categories=Game;Emulator;
