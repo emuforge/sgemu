@@ -6,12 +6,12 @@ How sgemu is put together, and how its parts run and talk to each other.
 
 | Crate | What it is |
 |---|---|
-| `chip-z80` | The Zilog Z80, exact to each bus cycle. It knows no console. |
-| `chip-tms9918` | TI's TMS9918A video display processor (TMS9929A for PAL), drawn lazily to the exact dot. |
-| `chip-sn76489` | The SN76489 sound chip, TI's and Sega's, made in batches. |
+| `forge-z80` | The Zilog Z80, exact to each bus cycle. It knows no console. |
+| `forge-tms9918` | TI's TMS9918A video display processor (TMS9929A for PAL), drawn lazily to the exact dot. |
+| `forge-sn76489` | The SN76489 sound chip, TI's and Sega's, made in batches. |
 | `sgemu-core` | The SG-1000 and SC-3000: the bus, the cartridge boards, the controllers and keyboard, and the frame. |
 
-The chip crates are shared with msemu, and can move to forge as they are.
+The chip crates are forge's (written for sgemu), and msemu uses two of them.
 
 ## Time
 

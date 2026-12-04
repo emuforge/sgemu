@@ -5,7 +5,7 @@ processor (the VDP), or its PAL sibling, the TMS9929A. It has 16 KB of memory of
 Z80 reaches only through two ports, eight registers that it can write, and a status register that
 it can read. It draws a 256 x 192 picture of patterns and up to 32 sprites on a border of one
 colour, and it interrupts the Z80 once a frame. The Master System's VDP grew out of it and still
-has its modes. The crate `chip-tms9918` emulates it, and knows no console.
+has its modes. The crate `forge-tms9918` emulates it, and knows no console.
 
 Its crystal runs at 10.738635 MHz. A dot takes two of its clocks, a line 342 dots (684 clocks),
 and the Z80 runs at a third of it. The TMS9918A has 262 lines in a frame, 59.92 frames a second.

@@ -43,12 +43,8 @@ pictures for checks come from `sgemu-dev shot`.
 ## Test data
 
 Some tests read data that is not in the repository, from the folder that `SEGA8_TESTS` names. Without
-it, they say "Not run" and pass. SingleStepTests' Z80 set goes in `$SEGA8_TESTS/z80` (commit
-`ebe1875`, only `LICENSE`, `README.md` and `v1/`):
-
-```
-SEGA8_TESTS=... cargo test --release -p chip-z80
-```
+it, they say "Not run" and pass. The chips' own tests are in forge (`forge-z80`, `forge-tms9918`,
+`forge-sn76489`); SingleStepTests' Z80 set is read from `CHIP_TESTS` there, as its README says.
 
 ## This documentation
 

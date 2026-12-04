@@ -6,9 +6,9 @@
 //! 10.738635 MHz crystal, and the sound chip on the same clock (MacDonald, "Sega SC-3000H hardware
 //! notes", 2004, section 2).
 
-use chip_sn76489::Psg;
-use chip_tms9918::Vdp;
+use forge_sn76489::Psg;
 use forge_state::{StateIo, Stateful};
+use forge_tms9918::Vdp;
 
 use crate::Machine;
 use crate::cartridge::Cartridge;
@@ -165,7 +165,7 @@ impl Bus {
     }
 }
 
-impl chip_z80::Bus for Bus {
+impl forge_z80::Bus for Bus {
     fn read(&mut self, address: u16, _at: u64) -> u8 {
         self.memory(address)
     }
@@ -247,9 +247,9 @@ impl Stateful for Bus {
 
 #[cfg(test)]
 mod tests {
-    use chip_sn76489::Kind;
-    use chip_tms9918::Video;
-    use chip_z80::Bus as _;
+    use forge_sn76489::Kind;
+    use forge_tms9918::Video;
+    use forge_z80::Bus as _;
 
     use super::*;
     use crate::input::button;

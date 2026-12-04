@@ -7,7 +7,7 @@
 //! give the same output on every machine.
 //!
 //! It is our own implementation from public documentation and tests (`ATTRIBUTION.md`). The chips
-//! are crates that know no console: `chip-z80`, `chip-tms9918` and `chip-sn76489`.
+//! are crates that know no console: `forge-z80`, `forge-tms9918` and `forge-sn76489`.
 #![forbid(unsafe_code)]
 
 pub mod bus;
@@ -17,13 +17,13 @@ pub mod keyboard;
 pub mod lab;
 pub mod ppi;
 
-use chip_sn76489::{DIVIDER, Kind, Psg};
-use chip_tms9918::{LINE, Picture, Vdp};
-use chip_z80::Cpu;
+use forge_sn76489::{DIVIDER, Kind, Psg};
 use forge_state::{StateIo, Stateful};
+use forge_tms9918::{LINE, Picture, Vdp};
+use forge_z80::Cpu;
 
 pub use cartridge::{Board, Cartridge, Error};
-pub use chip_tms9918::{Video, palette};
+pub use forge_tms9918::{Video, palette};
 
 use crate::bus::{Bus, VDP_CLOCKS};
 

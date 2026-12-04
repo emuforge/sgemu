@@ -4,7 +4,7 @@ The SG-1000 and SC-3000 make their sound with Texas Instruments' SN76489AN, a ch
 the board. The Mark III, Master System, Game Gear and Mega Drive have Sega's version of it built
 into their video chips. Both have three square-wave tone channels and one noise channel, each with
 its own volume. The two kinds differ in their noise, in what they do at power on, and in whether
-they hold the CPU on a write. The crate `chip-sn76489` emulates both, and knows no console: msemu
+they hold the CPU on a write. The crate `forge-sn76489` emulates both, and knows no console: msemu
 will use it too.
 
 The Z80 writes to it at any port from $40 to $7F. It cannot be read. Its input clock is the Z80's

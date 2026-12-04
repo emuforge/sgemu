@@ -25,9 +25,9 @@
 
 use std::path::PathBuf;
 
-use chip_sn76489::{Kind, Psg};
-use chip_tms9918::Vdp;
-use chip_z80::Cpu;
+use forge_sn76489::{Kind, Psg};
+use forge_tms9918::Vdp;
+use forge_z80::Cpu;
 use sgemu_core::bus::Bus;
 use sgemu_core::{Cartridge, Machine, Video};
 
@@ -51,7 +51,7 @@ struct Listening {
     done: bool,
 }
 
-impl chip_z80::Bus for Listening {
+impl forge_z80::Bus for Listening {
     fn read(&mut self, address: u16, at: u64) -> u8 {
         self.bus.read(address, at)
     }

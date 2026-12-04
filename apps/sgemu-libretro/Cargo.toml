@@ -1,0 +1,22 @@
+[package]
+name = "sgemu-libretro"
+description = "sgemu as a libretro core: forge's libretro adapter over sgemu's core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# A library that libretro front ends load: `sgemu --install-libretro DIR` puts it there.
+[lib]
+name = "sgemu_libretro"
+crate-type = ["cdylib"]
+
+[dependencies]
+sgemu = { path = "../sgemu", default-features = false }
+forge-libretro = { git = "https://github.com/emuforge/forge", rev = "0a2604a08616689b9a38064238ac969aa238b489" }
