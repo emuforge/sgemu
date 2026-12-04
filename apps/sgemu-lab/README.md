@@ -34,10 +34,10 @@ article put first ("The Castle").
 
 - **Games that Sega sold for the SG-1000 while it was,** and those made for Tsukuda Original's
   Othello Multivision, which runs them too.
-- **The SC-3000's own cartridges** (BASIC, the Music Editor and learning programs), in a part of
-  their own at the end. They need its keyboard.
 - Not there: prototypes, betas, unlicensed and aftermarket games, the SF-7000's disks, the drawing
-  tablet's program, and test cartridges.
+  tablet's program, test cartridges, and the SC-3000's own cartridges (BASIC, the Music Editor and
+  learning programs), which are software for its keyboard and not games, as the owner decided. They
+  run in sgemu, and were tried by hand (`docs/hw/keyboard.md`).
 - A title has one line for each release. Files with the same data are one release.
 - To add a release, add its line: `sgemu-lab identify FILE` says what identifies it. Check that it
   was sold at retail when it was new. A title's id and its releases never change once they are

@@ -2,7 +2,8 @@
 # game is the SHA-1 of its data: these cartridges have no header.
 # Retail games only (the harness's guides/rules.md): Sega's, and those made for Tsukuda Original's
 # Othello Multivision. Prototypes, betas, unlicensed and aftermarket games, the SF-7000's disks,
-# programs and test cartridges are not here. It has no game data.
+# programs, the SC-3000's cartridges (software for its keyboard) and test cartridges are not here, as
+# the owner decided. It has no game data.
 88d8c1f56f06ec76be285c29f41322a748f7c4db	007-james-bond	japan-88d8c1f5	007 James Bond			
 c4c947a00155412c4e8b492e19ac229cc61fb401	007-james-bond	japan-alt-c4c947a0	007 James Bond			
 8e1dc4d79c5bc45fc6112969ea9a2c68b3c86666	bank-panic	japan-8e1dc4d7	Bank Panic			
@@ -104,30 +105,3 @@ fe86e669f3e4b808236d7b80aeb5a83172edb9ac	yamato	japan-alt-fe86e669	Yamato
 e32f536c3576d41ab485e07809c4404e6b462443	zaxxon	japan-e32f536c	Zaxxon			
 8c48dbe187ff4b26d6244d38075565f284536d0c	zippy-race	japan-australia-8c48dbe1	Zippy Race			
 09552aaa7140f9fc780b5f7d541478b534320075	zoom-909	japan-09552aaa	Zoom 909			
-# The SC-3000's own cartridges, which need its keyboard (`.sc` files run on the SC-3000).
-1fa9f4ec347681d7909415b6d06179e44b0fcd5e	basic-level-ii	japan-sc-3000-1fa9f4ec	BASIC Level II			
-a43aef367857a681decea52377c2e7a992c2ac68	basic-level-iii	europe-australia-new-zealand-sc-3000-a43aef36	BASIC Level III			
-b1a8585a9afff962e8fd0e79b3305199da4e4562	basic-level-iii	japan-sc-3000-b1a8585a	BASIC Level III			
-eaab51616a87fd29f0383a8b3ea365971bceb56b	chuugaku-hisshuu-eibunpou-chuugaku-1-nen	japan-sc-3000-eaab5161	Chuugaku Hisshuu Eibunpou - Chuugaku 1-Nen			
-efe8a2852344f094806039019314ebe9c49e53f9	chuugaku-hisshuu-eibunpou-chuugaku-2-nen	japan-sc-3000-efe8a285	Chuugaku Hisshuu Eibunpou - Chuugaku 2-Nen			
-0081205a3e2fa9322a348ab8a096c282bbbbcc21	chuugaku-hisshuu-eisakubun-chuugaku-1-nen	japan-sc-3000-0081205a	Chuugaku Hisshuu Eisakubun - Chuugaku 1-Nen			
-ebc8544bf8a36840a639bb7a2698f984429f4762	chuugaku-hisshuu-eisakubun-chuugaku-1-nen	japan-sc-3000-alt-ebc8544b	Chuugaku Hisshuu Eisakubun - Chuugaku 1-Nen			
-058f3efd1ae2a0dde4ee2b327a2faea663354411	chuugaku-hisshuu-eisakubun-chuugaku-2-nen	japan-sc-3000-058f3efd	Chuugaku Hisshuu Eisakubun - Chuugaku 2-Nen			
-312ce1b510a90a96bca63d028e96ed732ab6a043	chuugaku-hisshuu-eisakubun-chuugaku-2-nen	japan-sc-3000-alt-312ce1b5	Chuugaku Hisshuu Eisakubun - Chuugaku 2-Nen			
-63cf03f62516d4228a023fff496f2ffa6581d3dc	chuugaku-hisshuu-eitango-chuugaku-1-nen	japan-sc-3000-63cf03f6	Chuugaku Hisshuu Eitango - Chuugaku 1-Nen			
-931b404c809b39a68cdc4b74ad905a008d46143d	chuugaku-hisshuu-eitango-chuugaku-2-nen	japan-sc-3000-931b404c	Chuugaku Hisshuu Eitango - Chuugaku 2-Nen			
-09515ce5c8b598020f4c6b97540a7020abb6f596	chuugaku-hisshuu-eitango-chuugaku-2-nen	japan-sc-3000-alt-09515ce5	Chuugaku Hisshuu Eitango - Chuugaku 2-Nen			
-f1e1e7e9687cf4f9f498779a44134c2d70bb8d4b	home-basic	japan-sc-3000-f1e1e7e9	Home BASIC			
-6b35016742db0a06947c679f41b8130c28d2de7d	kagaku-gensokigou-master	japan-sc-3000-6b350167	Kagaku (Gensokigou Master)			
-61f40e4b7576d4d55322f3d6eef2038aa784336e	music-editor	europe-australia-new-zealand-sc-3000-61f40e4b	Music Editor			
-a2137e818242e8b361d5d5677797034c55fb1a2d	music-editor	japan-sc-3000-a2137e81	Music Editor			
-9a9363004d77037a0bbc9a8bcae1bb05138ffc36	nihonshi-nenpyou	japan-sc-3000-9a936300	Nihonshi Nenpyou			
-388fdff0cf2ad276e07a419239710632c376e1db	sekaishi-nenpyou	japan-sc-3000-388fdff0	Sekaishi Nenpyou			
-5500a59f4474833687e7d2d7bbd09cf0fb925684	tanoshii-sansuu-shougaku-4-nen-ge	japan-sc-3000-5500a59f	Tanoshii Sansuu - Shougaku 4-Nen Ge			
-59c7c6d0e373f78961a0e501a533ea271b15abdb	tanoshii-sansuu-shougaku-4-nen-jou	japan-sc-3000-59c7c6d0	Tanoshii Sansuu - Shougaku 4-Nen Jou			
-8a693531a3cfd0cef01d6b2ac900a2c95ff4f75e	tanoshii-sansuu-shougaku-4-nen-jou	japan-sc-3000-alt-8a693531	Tanoshii Sansuu - Shougaku 4-Nen Jou			
-751d82119e19d46a20165c8debbfe95b3241a701	tanoshii-sansuu-shougaku-5-nen-ge	japan-sc-3000-751d8211	Tanoshii Sansuu - Shougaku 5-Nen Ge			
-3d99878e901e0095df7fc6ae2ef0915c9b00dcfb	tanoshii-sansuu-shougaku-5-nen-jou	japan-sc-3000-3d99878e	Tanoshii Sansuu - Shougaku 5-Nen Jou			
-c3428ec915a172992a7c643da662eb1469cd37d4	tanoshii-sansuu-shougaku-6-nen-ge	japan-sc-3000-c3428ec9	Tanoshii Sansuu - Shougaku 6-Nen Ge			
-103fcb058b6f9671e5ca969a5cbd4bd171caddc3	tanoshii-sansuu-shougaku-6-nen-jou	japan-sc-3000-103fcb05	Tanoshii Sansuu - Shougaku 6-Nen Jou			
-90e32471b68cb60449b30e5d5a19d3a88f9829d3	uranai-angel-cutie	japan-sc-3000-90e32471	Uranai Angel Cutie			
