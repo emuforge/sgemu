@@ -9,6 +9,7 @@
 use forge_app::screen::Screen;
 use forge_app::standalone::{Button, Console, Core, Emulator, Opens, PLAYERS, Setting, Values};
 use sgemu_core::input::button as pad;
+use sgemu_core::keyboard;
 use sgemu_core::{Console as Sg, Machine, Settings, Video, palette};
 
 const fn button(name: &'static str, pad: &'static str) -> Button {
@@ -29,6 +30,44 @@ static BUTTONS: [Button; 7] = [
 
 /// What each of them is for the core, in the same order.
 const BITS: [u16; 7] = [pad::ONE, pad::TWO, pad::PAUSE, pad::UP, pad::DOWN, pad::LEFT, pad::RIGHT];
+
+/// The SC-3000's keyboard on the player's, by the names of forge-app's keys and of the SC-3000's
+/// ([`keyboard::KEYS`]). Letters, digits and the signs that a US keyboard has are where it has
+/// them, and the others are near where the SC-3000 has them: `:` is `'`, `^` is `=`, `@` is the
+/// key before 1 and the yen sign is the backslash. Both Shift keys are SHIFT and both Ctrl keys
+/// CTRL, the left Alt is GRAPH and the right one FUNC. The keys above the arrows are the special
+/// keys: Home is HOME CLR, End BREAK, Page Up π and Page Down ENG DIER'S, and Backspace, Delete
+/// and Insert are INS DEL. RESET is the app's reset key (F9) and the pause button.
+#[rustfmt::skip]
+const LAYOUT: [(&str, &str); 67] = [
+    ("KeyA", "A"), ("KeyB", "B"), ("KeyC", "C"), ("KeyD", "D"), ("KeyE", "E"), ("KeyF", "F"),
+    ("KeyG", "G"), ("KeyH", "H"), ("KeyI", "I"), ("KeyJ", "J"), ("KeyK", "K"), ("KeyL", "L"),
+    ("KeyM", "M"), ("KeyN", "N"), ("KeyO", "O"), ("KeyP", "P"), ("KeyQ", "Q"), ("KeyR", "R"),
+    ("KeyS", "S"), ("KeyT", "T"), ("KeyU", "U"), ("KeyV", "V"), ("KeyW", "W"), ("KeyX", "X"),
+    ("KeyY", "Y"), ("KeyZ", "Z"),
+    ("Digit0", "0"), ("Digit1", "1"), ("Digit2", "2"), ("Digit3", "3"), ("Digit4", "4"),
+    ("Digit5", "5"), ("Digit6", "6"), ("Digit7", "7"), ("Digit8", "8"), ("Digit9", "9"),
+    ("Minus", "-"), ("Equal", "^"), ("Backslash", "YEN"), ("Backquote", "@"),
+    ("BracketLeft", "["), ("BracketRight", "]"), ("Semicolon", ";"), ("Quote", ":"),
+    ("Comma", ","), ("Period", "."), ("Slash", "/"),
+    ("Space", "SPACE"), ("Enter", "CR"), ("NumpadEnter", "CR"),
+    ("ShiftLeft", "SHIFT"), ("ShiftRight", "SHIFT"), ("ControlLeft", "CTRL"),
+    ("ControlRight", "CTRL"), ("AltLeft", "GRAPH"), ("AltRight", "FUNC"),
+    ("Home", "HOME CLR"), ("End", "BREAK"), ("PageUp", "PI"), ("PageDown", "ENG DIER'S"),
+    ("Backspace", "INS DEL"), ("Delete", "INS DEL"), ("Insert", "INS DEL"),
+    ("ArrowUp", "UP"), ("ArrowDown", "DOWN"), ("ArrowLeft", "LEFT"), ("ArrowRight", "RIGHT"),
+];
+
+/// The host's side of [`LAYOUT`], as forge-app asks for it.
+static HOST_KEYS: [&str; LAYOUT.len()] = {
+    let mut names = [""; LAYOUT.len()];
+    let mut at = 0;
+    while at < names.len() {
+        names[at] = LAYOUT[at].0;
+        at += 1;
+    }
+    names
+};
 
 static SETTINGS: [Setting; 2] = [
     Setting {
@@ -62,7 +101,12 @@ pub static EMULATOR: Emulator = Emulator {
     settings: &SETTINGS,
     help: "\
 Keys: arrows or W A S D, Z (1), X (2), Enter (pause)
-Gamepad: D-pad or left stick, bottom button (1), right (2), start (pause)",
+Gamepad: D-pad or left stick, bottom button (1), right (2), start (pause)
+SC-3000: your keyboard is its keyboard, and keys that are buttons of the controller
+  press those too. : is ', ^ is =, @ is `, the yen sign is \\. Shift, Ctrl, left Alt
+  (GRAPH), right Alt (FUNC). Home is HOME CLR, End BREAK, Page Up the pi key, Page Down
+  ENG DIER'S, Backspace and Delete INS DEL. RESET is F9 and the pause button; Enter is
+  only CR there.",
     load: |game, settings| Ok(Box::new(Game::load(game, settings)?)),
 };
 
@@ -74,6 +118,14 @@ fn held_buttons(held: u16) -> u16 {
 
 struct Game {
     console: Sg,
+    /// The SC-3000's key that each of [`LAYOUT`] is, as a bit of [`Sg::set_keys`].
+    layout: [u64; LAYOUT.len()],
+    /// The bits of [`LAYOUT`] that are CR.
+    enter: u128,
+    /// Whether Enter is held now. On the SC-3000 it is CR, and not the pause button.
+    enter_held: bool,
+    /// Whether the app pressed the reset key, for the next frame.
+    reset: bool,
     /// The game's file, which its id is made from.
     data: Vec<u8>,
     /// RGBA for each colour number.
@@ -87,7 +139,22 @@ impl Game {
         let settings = Settings { machine, video, ..Settings::default() };
         let console = Sg::load(game, &settings).map_err(|e| e.to_string())?;
         let colours = palette().map(|[r, g, b]| [r, g, b, 0xFF]);
-        Ok(Self { console, data: game.to_vec(), colours })
+        let layout = LAYOUT.map(|(_, name)| keyboard::bit(name).expect("a key of the SC-3000"));
+        let enter =
+            (0..LAYOUT.len()).filter(|&at| LAYOUT[at].1 == "CR").fold(0, |all, at| all | 1 << at);
+        Ok(Self {
+            console,
+            layout,
+            enter,
+            enter_held: false,
+            reset: false,
+            data: game.to_vec(),
+            colours,
+        })
+    }
+
+    fn sc3000(&self) -> bool {
+        self.console.settings().machine == Machine::Sc3000
     }
 }
 
@@ -104,8 +171,37 @@ impl Console for Game {
         ("Region", region.into())
     }
 
+    fn keys(&self) -> &'static [&'static str] {
+        if self.sc3000() { &HOST_KEYS } else { &[] }
+    }
+
+    fn set_keys(&mut self, held: u128) {
+        let keys = (0..LAYOUT.len())
+            .filter(|&at| held >> at & 1 != 0)
+            .fold(0, |all, at| all | self.layout[at]);
+        self.console.set_keys(keys);
+        self.enter_held = held & self.enter != 0;
+    }
+
     fn run_frame(&mut self, held: [u16; PLAYERS]) {
-        self.console.run_frame([held_buttons(held[0]), held_buttons(held[1])]);
+        let mut one = held_buttons(held[0]);
+        if self.sc3000() {
+            // Enter is the keyboard's CR there, and the pause button would be RESET too.
+            if self.enter_held {
+                one &= !pad::PAUSE;
+            }
+            // The reset key is held for one frame: a press is all that `/NMI` sees.
+            if std::mem::take(&mut self.reset) {
+                one |= pad::PAUSE;
+            }
+        }
+        self.console.run_frame([one, held_buttons(held[1])]);
+    }
+
+    /// The SC-3000's RESET key. The SG-1000 has no reset button.
+    fn reset(&mut self) -> bool {
+        self.reset = self.sc3000();
+        self.reset
     }
 
     fn present(&mut self, screen: &mut Screen<'_>) -> Result<(), String> {
@@ -189,5 +285,64 @@ mod tests {
             all | bit
         });
         assert_eq!((all, held_buttons(0xFFFF)), (pad::ALL, pad::ALL));
+    }
+
+    fn sc3000() -> Game {
+        // A ROM of `HALT`s.
+        Game::load(&[0x76; 0x2000], &[1, 0]).expect("a ROM loads")
+    }
+
+    #[test]
+    fn every_key_of_the_sc3000_but_reset_has_a_key_of_the_player_s() {
+        let game = sc3000();
+        let all = game.layout.iter().fold(0, |all, bit| all | bit);
+        assert_eq!(all, !keyboard::RESET & ((1 << keyboard::KEYS.len()) - 1));
+        // forge-app stops at a name that it does not know. These are the names that it knows,
+        // from `KEYS` in its `standalone/controls.rs` at the pinned commit.
+        let known = "KeyA KeyB KeyC KeyD KeyE KeyF KeyG KeyH KeyI KeyJ KeyK KeyL KeyM KeyN KeyO KeyP \
+            KeyQ KeyR KeyS KeyT KeyU KeyV KeyW KeyX KeyY KeyZ Digit0 Digit1 Digit2 Digit3 Digit4 \
+            Digit5 Digit6 Digit7 Digit8 Digit9 ArrowUp ArrowDown ArrowLeft ArrowRight Enter \
+            Backspace Space ShiftLeft ShiftRight ControlLeft ControlRight AltRight Comma Period \
+            Slash Semicolon Quote BracketLeft BracketRight Minus Equal Numpad0 Numpad1 Numpad2 \
+            Numpad3 Numpad4 Numpad5 Numpad6 Numpad7 Numpad8 Numpad9 NumpadEnter NumpadAdd \
+            NumpadDecimal Backquote Backslash Insert Delete Home End PageUp PageDown AltLeft";
+        let known: Vec<&str> = known.split_whitespace().collect();
+        for name in HOST_KEYS {
+            assert!(known.contains(&name), "forge-app knows {name}");
+        }
+        let mut names = HOST_KEYS.to_vec();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), LAYOUT.len(), "each key of the player's is there once");
+    }
+
+    #[test]
+    fn only_the_sc3000_takes_keys() {
+        let sg = Game::load(&[0x76; 0x2000], &[0, 0]).expect("a ROM loads");
+        assert!(sg.keys().is_empty());
+        assert_eq!(sc3000().keys().len(), LAYOUT.len());
+    }
+
+    #[test]
+    fn keys_go_to_the_sc3000_s_keys_by_name() {
+        let mut game = sc3000();
+        let at = |name: &str| HOST_KEYS.iter().position(|&n| n == name).unwrap();
+        assert_eq!(game.layout[at("Quote")], keyboard::bit(":").unwrap());
+        assert_eq!(game.layout[at("ShiftRight")], keyboard::bit("SHIFT").unwrap());
+        assert_eq!(game.layout[at("Backquote")], keyboard::bit("@").unwrap());
+        game.set_keys(1 << at("Quote") | 1 << at("ShiftRight"));
+        assert!(!game.enter_held);
+        game.set_keys(1 << at("NumpadEnter"));
+        assert!(game.enter_held);
+    }
+
+    #[test]
+    fn the_reset_button_is_the_sc3000_s_reset_key() {
+        let mut game = sc3000();
+        assert!(game.reset());
+        game.run_frame([0; PLAYERS]);
+        assert!(!game.reset, "it is held for one frame");
+        let mut sg = Game::load(&[0x76; 0x2000], &[0, 0]).expect("a ROM loads");
+        assert!(!sg.reset(), "the SG-1000 has no reset button");
     }
 }

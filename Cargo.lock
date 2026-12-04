@@ -651,6 +651,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "forge-lab"
+version = "0.1.0"
+source = "git+https://github.com/emuforge/forge?rev=613a05fc160d1d06a8932618812bde548a8cd57d#613a05fc160d1d06a8932618812bde548a8cd57d"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "forge-menu"
 version = "0.1.0"
 source = "git+https://github.com/emuforge/forge?rev=613a05fc160d1d06a8932618812bde548a8cd57d#613a05fc160d1d06a8932618812bde548a8cd57d"
@@ -668,6 +678,17 @@ dependencies = [
 name = "forge-state"
 version = "0.1.0"
 source = "git+https://github.com/emuforge/forge?rev=613a05fc160d1d06a8932618812bde548a8cd57d#613a05fc160d1d06a8932618812bde548a8cd57d"
+
+[[package]]
+name = "forge-sweep"
+version = "0.1.0"
+source = "git+https://github.com/emuforge/forge?rev=613a05fc160d1d06a8932618812bde548a8cd57d#613a05fc160d1d06a8932618812bde548a8cd57d"
+dependencies = [
+ "forge-lab",
+ "jpeg-encoder",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "futures"
@@ -1980,6 +2001,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "sgemu-lab"
+version = "0.1.0"
+dependencies = [
+ "forge-app",
+ "forge-sweep",
+ "serde_json",
+ "sgemu-core",
+]
+
+[[package]]
 name = "sha1"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1995,6 +2026,17 @@ name = "sha1_smol"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bbfa15b3dddfee50a0fff136974b3e1bde555604ba463834a7eb7deb6417705d"
+
+[[package]]
+name = "sha2"
+version = "0.10.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
+dependencies = [
+ "cfg-if",
+ "cpufeatures",
+ "digest",
+]
 
 [[package]]
 name = "shlex"

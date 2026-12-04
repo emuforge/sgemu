@@ -8,7 +8,8 @@ use std::time::Instant;
 
 use forge_app::files;
 use sgemu_core::input::button;
-use sgemu_core::{Console, Machine, Settings, Video, palette};
+use sgemu_core::keyboard;
+use sgemu_core::{Board, Cartridge, Console, Machine, Settings, Video, palette};
 
 const USAGE: &str = "\
 usage: sgemu-dev COMMAND GAME [options]
@@ -22,6 +23,15 @@ usage: sgemu-dev COMMAND GAME [options]
   --plays         buttons: pause and 1 at first, then mostly right, with 1 and 2 now and then
   --pal           the PAL machine
   --sc3000        the SC-3000
+  --board B       the board, and not the one that the table gives: rom, ram8000:BYTES (RAM from
+                  $8000 to $BFFF, seen again every BYTES) or basic (RAM from $8000 to $FFFF, and
+                  the console's own RAM off). To find which board a game needs
+  --type F:TEXT   the SC-3000: types TEXT from frame F on, each key held for 4 frames and let go
+                  for 4. Letters, digits, space and , . / ; : @ [ ] ^ - are their keys; ! \" # $ %
+                  & ' ( ) = + * < > ? are SHIFT and the key under them on a Japanese keyboard
+                  (guess for the SC-3000); {NAME} is a key by its name in sgemu-core's
+                  keyboard::KEYS, and {A+B} holds A and B together: {CR}, {SHIFT+2}, {RESET}.
+                  {} waits as long as a key takes
 
 It ends with status 3 when the core refuses the game.
 ";
@@ -46,6 +56,75 @@ fn plays(frame: usize) -> u16 {
         held |= button::TWO;
     }
     held
+}
+
+/// The board that `--board` names.
+fn board(name: &str) -> Option<Board> {
+    match name.split_once(':') {
+        None if name == "rom" => Some(Board::Rom),
+        None if name == "basic" => Some(Board::Basic),
+        Some(("ram8000", size)) => {
+            let size: usize = size.parse().ok()?;
+            (size.is_power_of_two() && size <= 0x4000).then_some(Board::RamAt8000 { size })
+        }
+        _ => None,
+    }
+}
+
+/// Frames that a typed key is held, and then let go.
+const TYPING: usize = 4;
+
+/// The keys of one character of `--type`, or an error.
+fn character(c: char) -> Result<u64, String> {
+    let bit = |name: &str| keyboard::bit(name).ok_or(format!("there is no key {name}"));
+    // Shifted signs, as on a Japanese keyboard (guess for the SC-3000's legends).
+    const SHIFTED: [(char, &str); 15] = [
+        ('!', "1"),
+        ('"', "2"),
+        ('#', "3"),
+        ('$', "4"),
+        ('%', "5"),
+        ('&', "6"),
+        ('\'', "7"),
+        ('(', "8"),
+        (')', "9"),
+        ('=', "-"),
+        ('+', ";"),
+        ('*', ":"),
+        ('<', ","),
+        ('>', "."),
+        ('?', "/"),
+    ];
+    if let Some((_, under)) = SHIFTED.iter().find(|(sign, _)| *sign == c) {
+        return Ok(bit("SHIFT")? | bit(under)?);
+    }
+    match c {
+        ' ' => bit("SPACE"),
+        _ => bit(&c.to_ascii_uppercase().to_string()),
+    }
+}
+
+/// What `--type` holds in each frame from its first: the keys of each character or `{...}`.
+fn typing(text: &str) -> Result<Vec<u64>, String> {
+    let mut frames = Vec::new();
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        let keys = if c == '{' {
+            let name: String = chars.by_ref().take_while(|&c| c != '}').collect();
+            if name.is_empty() {
+                frames.extend([0; 2 * TYPING]);
+                continue;
+            }
+            name.split('+').try_fold(0, |all, name| {
+                keyboard::bit(name).map(|bit| all | bit).ok_or(format!("there is no key {name}"))
+            })?
+        } else {
+            character(c)?
+        };
+        frames.extend([keys; TYPING]);
+        frames.extend([0; TYPING]);
+    }
+    Ok(frames)
 }
 
 /// FNV-1a over the picture's colour numbers.
@@ -89,7 +168,34 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let mut console = match Console::load(&file, &settings) {
+    let typed = match value("--type").map(|v| v.split_once(':')) {
+        None => (0, Vec::new()),
+        Some(Some((from, text))) => match (from.parse::<usize>(), typing(text)) {
+            (Ok(from), Ok(frames)) => (from, frames),
+            (_, Err(why)) => {
+                eprintln!("{why}");
+                return ExitCode::from(2);
+            }
+            (Err(_), _) => {
+                eprintln!("--type takes FRAME:TEXT");
+                return ExitCode::from(2);
+            }
+        },
+        Some(None) => {
+            eprintln!("--type takes FRAME:TEXT");
+            return ExitCode::from(2);
+        }
+    };
+    let cartridge = match value("--board").map(|name| board(name).ok_or(name)) {
+        None => Cartridge::load(&file),
+        Some(Ok(board)) => Cartridge::load_as(&file, board),
+        Some(Err(name)) => {
+            eprintln!("there is no board {name}");
+            return ExitCode::from(2);
+        }
+    };
+    let mut console = match cartridge.map(|cartridge| Console::with_cartridge(cartridge, &settings))
+    {
         Ok(console) => console,
         Err(why) => {
             eprintln!("{why}");
@@ -100,6 +206,9 @@ fn main() -> ExitCode {
     let start = Instant::now();
     for frame in 1..=last {
         let held = if has("--plays") { plays(frame) } else { 0 };
+        let (from, keys) = &typed;
+        console
+            .set_keys(frame.checked_sub(*from).and_then(|at| keys.get(at)).copied().unwrap_or(0));
         console.run_frame([held, 0]);
         if command == "shot"
             && at.contains(&frame)

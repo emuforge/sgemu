@@ -36,6 +36,38 @@ pub const BOARDS: &[(&str, Board)] = &[
     // The Castle (Japan): it writes over 70,000 times to $8000-$9FFF in its first 300 frames, and
     // does not start without RAM there (sgemu-dev, `unanswered_writes`). 8 KB, from that window.
     ("2681786bffccf58b59410c331865d30a4d027087", Board::RamAt8000 { size: 0x2000 }),
+    // The SC-3000's programs, each run on the SC-3000 with `sgemu-dev --sc3000`, first as ROM only
+    // and then on the boards that `--board` gives, with keys typed (`--type`).
+    //
+    // BASIC Level III (Europe, Australia, New Zealand), "Export Version With Diereses": as ROM only
+    // a black screen, and 1,002 writes to $8000-$9FFF in 600 frames. With 16 KB it says "12284
+    // Bytes free", and takes, lists and runs a program typed in. 16 KB is what MacDonald found on
+    // his PAL BASIC Level III A (section 3).
+    ("a43aef367857a681decea52377c2e7a992c2ac68", Board::RamAt8000 { size: 0x4000 }),
+    // BASIC Level III (Japan): the same as the one above, with the same 12284 bytes. Its board is
+    // not in what we read; 16 KB as on MacDonald's (guess). On 32 KB (`Board::Basic`) it says
+    // "26620 Bytes free".
+    ("b1a8585a9afff962e8fd0e79b3305199da4e4562", Board::RamAt8000 { size: 0x4000 }),
+    // BASIC Level II (Japan): as ROM only "515 Bytes free", after one write to $8000-$9FFF. With
+    // 2 KB there "2043 Bytes free", and the same with 4, 8, 16 and 32 KB: it uses 2 KB. With 1 KB a
+    // black screen. 2 KB, all that it uses (guess for the board).
+    ("1fa9f4ec347681d7909415b6d06179e44b0fcd5e", Board::RamAt8000 { size: 0x800 }),
+    // Electronic Salesman (Japan) (Proto): as ROM only a black screen, and 421,542 writes to
+    // $8000-$9FFF in 600 frames. With 8 KB its title; with 1, 2 or 4 KB other pictures. 8 KB, the
+    // window that it writes to. It stays on its title whatever is pressed, on 8, 16 or 32 KB.
+    ("edb9c6eb389df4165e81658a21c0a8b18a0457d4", Board::RamAt8000 { size: 0x2000 }),
+    // Home BASIC (Japan): as ROM only a black screen, and 8,892 writes to $8000-$9FFF and 8,192
+    // (each byte once) to $A000-$BFFF in 600 frames. With 16 KB its menu, whose BASIC says "11506
+    // Bytes free"; with 8 KB a black screen. 16 KB, the window that it writes to. Whether its
+    // board has more with the console's RAM off is not seen (guess: no); on 32 KB
+    // (`Board::Basic`) it says "25842 Bytes free".
+    ("f1e1e7e9687cf4f9f498779a44134c2d70bb8d4b", Board::RamAt8000 { size: 0x4000 }),
+    // Music Editor (Europe, Australia, New Zealand) and (Japan): as ROM only a black screen, and
+    // about 2.5 and 2.7 million writes to $8000-$9FFF in 600 frames. With 1 KB or more, its title
+    // and its menu. 8 KB, the window that it writes to (guess: how much it uses for music is not
+    // seen).
+    ("61f40e4b7576d4d55322f3d6eef2038aa784336e", Board::RamAt8000 { size: 0x2000 }),
+    ("a2137e818242e8b361d5d5677797034c55fb1a2d", Board::RamAt8000 { size: 0x2000 }),
 ];
 
 /// Why a file cannot be a cartridge.
@@ -84,12 +116,22 @@ impl Cartridge {
     /// # Errors
     /// The file is empty or too big.
     pub fn load(file: &[u8]) -> Result<Self, Error> {
+        let sha1 = sha1_smol::Sha1::from(file).digest().to_string();
+        let board =
+            BOARDS.iter().find(|(sum, _)| *sum == sha1).map_or(Board::Rom, |&(_, board)| board);
+        Self::load_as(file, board)
+    }
+
+    /// A cartridge from a file of its ROM, on the board given and not the table's: for the lab and
+    /// developers, to find which board a game needs (`sgemu-dev --board`).
+    ///
+    /// # Errors
+    /// The file is empty or too big for the board.
+    pub fn load_as(file: &[u8], board: Board) -> Result<Self, Error> {
         if file.is_empty() {
             return Err(Error::Empty);
         }
         let sha1 = sha1_smol::Sha1::from(file).digest().to_string();
-        let board =
-            BOARDS.iter().find(|(sum, _)| *sum == sha1).map_or(Board::Rom, |&(_, board)| board);
         let fits = match board {
             Board::Rom => SLOT,
             Board::RamAt8000 { .. } | Board::Basic => 0x8000,

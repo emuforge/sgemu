@@ -16,3 +16,4 @@
   - [The Z80](hw/z80.md)
   - [The video chip](hw/vdp.md)
   - [The sound chip](hw/psg.md)
+  - [The SC-3000's keyboard](hw/keyboard.md)

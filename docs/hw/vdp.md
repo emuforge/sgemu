@@ -249,4 +249,5 @@ than that, so the earlier access is then done at once, and every access is accep
 - **Power on:** where in the frame, and what the registers, status and memory hold.
 - **Colours** of the TMS9918A's own composite output, above.
 - **No test ROM** for the TMS9918 with a licence that allows it was found; the crate's tests are
-  made from the documents.
+  made from the documents. ZEXALL for the Master System (GPL-2.0, run only) prints its results in
+  text mode on the SG-1000, and that page looks right; it checks nothing else of the chip.

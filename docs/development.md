@@ -54,3 +54,52 @@ SEGA8_TESTS=... cargo test --release -p chip-z80
 
 It is the Markdown in `docs/`, and emuforge.org makes the pages. The harness says
 [how it is written](https://github.com/emuforge/harness/blob/main/guides/documentation.md).
+
+## The lab
+
+`sgemu-lab` runs games without a window, each in its own process, as forge's lab of stepped consoles
+does (`apps/sgemu-lab/README.md` says what a run is, and which games it runs). It only reads games, and
+runs only those in its `games.tsv`.
+
+```
+cargo build --release -p sgemu-lab
+target/release/sgemu-lab sweep FOLDER --jobs 8 --out DIR   # each game for 60 of the console's seconds
+target/release/sgemu-lab summary --out DIR                 # how far they got, failures by cause
+target/release/sgemu-lab boards --out DIR                  # the cartridges that wrote to their slot
+target/release/sgemu-lab steady GAME --seconds 30          # the same each time, and from a savestate?
+target/release/sgemu-lab identify FILE                     # what identifies a game, for games.tsv
+```
+
+The harness runs it the same way (`./harness library sg1000 FOLDER`, then `./harness sweep sgemu`).
+A run's folder has `core.json` beside its record: the hash of the state at every second, and what the
+cartridge's board did. `boards` reads them out: a game whose writes to its slot are counted in the
+thousands has RAM on its board, and goes into the table in `crates/sgemu-core/src/cartridge.rs` with
+what was seen. What identifies a game is `sgemu_core::lab::identify`, the SHA-1 of its data, which
+the table is keyed by too.
+
+## Test programs
+
+Besides SingleStepTests (above), some tests run public test programs from the folder that
+`SEGA8_TESTS` names. Without it they say "Not run" and pass.
+
+| Folder | Program | Where, version | License | Hashes |
+|---|---|---|---|---|
+| `zexall-sms/0.21/` | ZEXDOC and ZEXALL for the Master System (Frank Cringle's exerciser, ported by J.G. Harston, Brett K, Eric R. Quinn, Maxim and others), which print in the TMS9918's text mode where there is no Master System VDP | <https://github.com/maxim-zhao/zexall-sms>, release `v0.21` (tag `8bfcd2ca594fa95c8dd7be33da64043b706e5480`), `ZEXALL-SMS-0.21.zip`, unpacked | GPL-2.0: run only, never committed | zip SHA-256 `704e39402516fba832b923395c7579b617896e1f00d2f036696342ab4b5fde7c`; SHA-1 `zexdoc.sms` `23e895db089b03d11ea7b448e3f61c4b427279b1`, `zexall.sms` `3cdb58bfe62d5374fd8d7cd3df35c2b4f806924c` |
+
+```
+mkdir -p $SEGA8_TESTS/zexall-sms && cd $SEGA8_TESTS/zexall-sms
+curl -LO https://github.com/maxim-zhao/zexall-sms/releases/download/v0.21/ZEXALL-SMS-0.21.zip
+unzip ZEXALL-SMS-0.21.zip -d 0.21
+
+SEGA8_TESTS=... cargo test --release -p sgemu-core --test zexall -- --nocapture   # about a minute
+```
+
+`crates/sgemu-core/tests/zexall.rs` runs both on an SG-1000 to their end (74 and 88 minutes of the
+console's time), from the first 48 KB of their 64 KB files, as the SG-1000's slot has no more. It
+runs the Z80 on sgemu's own bus and listens to the SDSC debug console's ports ($FC and $FD) on the
+way, which the programs print to as well. Every one of their 79 CRCs is the one recorded on a Master
+System, and the flags after `SCF` and `CCF` are the same every time. In a debug build they would
+take too long and say "Not run". Their text-mode page on the screen looks right too (looked at by
+eye with `sgemu-dev shot`).
+
+No public test cartridge with a license was found for the TMS9918 or the SN76489 alone.

@@ -49,3 +49,7 @@ cargo test --release -p chip-z80 --test z80test -- --nocapture   # what z80test 
 - `tests/cpu.rs`: reset, interrupts in each mode, NMI, `EI`'s delay, `HALT`, a halted CPU's skip
   against running every NOP, prefixes, wait states and the T-state of each access.
 - `tests/state.rs`: savestates, and the layout of their section.
+
+ZEXDOC and ZEXALL for the Master System (GPL-2.0, fetched, not committed) run on the whole machine,
+in sgemu's `crates/sgemu-core/tests/zexall.rs` and msemu's `crates/msemu-core/tests/zexall.rs`: all
+79 CRCs of each are the ones recorded on a Master System (`docs/development.md`, "Test programs").
