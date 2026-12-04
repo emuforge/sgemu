@@ -1,7 +1,7 @@
 # SG-1000 and SC-3000 games
 
 sgemu plays games for Sega's SG-1000, SG-1000 II and SC-3000, from their `.sg` and `.sc` files or a `.zip`
-with one in it, on NTSC and PAL machines. It needs no BIOS, as these consoles have none. On the SC-3000, the
+with one in it, on NTSC and PAL machines. On the SC-3000, the
 player's keyboard is its keyboard. [Status](status.md) says how far along it is.
 
 ## Where it comes from

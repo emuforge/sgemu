@@ -3,7 +3,7 @@
 </p>
 
 An SG-1000 and SC-3000 emulator core in Rust, part of [emuforge](https://emuforge.org), written from
-public documents and tests. It needs no BIOS, as these consoles have none.
+public documents and tests.
 
 It is new, and has not been launched yet: `docs/status.md` says what works, and `ROADMAP.md` what comes
 next.
