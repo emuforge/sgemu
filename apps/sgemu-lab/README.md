@@ -19,8 +19,9 @@ cargo test -p sgemu-lab
 ```
 
 It is [forge](https://github.com/emuforge/forge)'s lab of stepped consoles
-(`forge-sweep`), with what that needs to know of the SG-1000 and SC-3000, and two commands of its
-own (below). It has no `unsafe`.
+(`forge-sweep`), with what that needs to know of the SG-1000 and SC-3000: how a game is read and
+started, the pad's buttons, what the core notes of a cartridge's board, and that Start is the pause
+button. Every command is forge's. It has no `unsafe`.
 
 ## Which games
 
@@ -49,10 +50,11 @@ SG-1000, NTSC, as the sets name them. The board is what the core's table says (`
 ## What a run is
 
 Each game runs in a process of its own for 60 of the console's seconds, without saves. Nothing is
-pressed until four seconds after the first picture. Then the pause button and button 1 are pressed in
-turn. In the second half it holds right and presses 1 and 2. The pause button is Start, as on the
-app's gamepad: the console has no other. The same build does the same each time, however many jobs
-there are, except that a run can end early when the machine is far too slow.
+pressed until four seconds after the first picture. Then button 1 is pressed every 100 frames. In the
+second half it holds right and presses 1 and 2. **The pause button is never pressed:** it is the
+console's only Start, as on the app's gamepad, and a press at any time could leave a game paused, so
+the lab says so to forge (`StartButton::Pause`). The same build does the same each time, however many
+jobs there are, except that a run can end early when the machine is far too slow.
 
 | Outcome | What happened |
 |---|---|
@@ -68,7 +70,7 @@ It measures no speed. **How far a game got is a stage, and each one has its evid
 | Stage | What shows it |
 |---|---|
 | `picture` | it showed a picture. That can be wrong, or only a message |
-| `responds` | **the controls change the picture.** Every five seconds, the lab goes on from the same state for one second without buttons, and with each of two. The console always does the same, so whatever differs is what the buttons did. It tries left and right first, then up and down, and then button 1 and pause. Only the dots that are not the same in all runs are compared, and forge decides whether that is a proof. Then the run goes on from that state, as if nothing was measured. It can be in a menu |
+| `responds` | **the controls change the picture.** Every five seconds, the lab goes on from the same state for one second without buttons, and with each of two. The console always does the same, so whatever differs is what the buttons did. It tries left and right first, then up and down, and then buttons 1 and 2. Only the dots that are not the same in all runs are compared, and forge decides whether that is a proof. Then the run goes on from that state, as if nothing was measured. It can be in a menu |
 | `in-game` | the same **with directions**, and an agent or a person saw that it was measured in the game. The lab keeps that picture as `control.jpg` |
 | `playable` | **it was run to its end by a movie, and an agent or a person saw that ending.** The lab does not play movies back yet |
 
@@ -81,22 +83,26 @@ no pictures.**
 
 ## What the core found, and whether it runs the same
 
-Each run also leaves `core.json` in its folder. It is not published, and `pack` leaves it out:
+Each run also leaves forge's `notes.json` in its folder. It is not published, and `pack` leaves it
+out:
 
-- `sha1`: what the board table in `crates/sgemu-core/src/cartridge.rs` is keyed by;
+- `game`: what identifies the game, which the board table in `crates/sgemu-core/src/cartridge.rs` is
+  keyed by too;
 - `states`: a hash (FNV-1a, 64 bits) of the console's whole savestate after every second, of the run
   itself and not of the runs that measure the controls. Two sweeps of the same build give the same;
-- `board`: the machine, the board that the table gave, and `unanswered_writes`, the writes to each
-  8 KB of the slot from $0000 that nothing on the board took. They count the runs that measure the
-  controls too. A game that writes to its slot again and again has RAM on its board, which goes into
-  the table with what was seen.
+- `loaded` and `found`: what the core noted when the game was loaded and at the end of the run: the
+  machine, the board that the table gave, and `unanswered_writes`, the writes to each 8 KB of the
+  slot from $0000 that nothing on the board took. They count the runs that measure the controls too.
+  A game that writes to its slot again and again has RAM on its board, which goes into the table
+  with what was seen. A run with such writes is one to look at (`look`).
 
 ```
-sgemu-lab boards --out DIR          # the runs with such writes: SHA-1, run, outcome, board, name
-sgemu-lab boards --out DIR --all    # every run
+sgemu-lab notes --out DIR           # the runs with such writes: game, run, outcome, notes, name
+sgemu-lab notes --out DIR --all     # every run
 sgemu-lab steady GAME... --seconds 30
 ```
 
-`steady` runs each game twice from power on with the same buttons, and once more from a state saved
-halfway that is loaded into a console that was just turned on, and compares the hash of the state at
-every second. It says the first second that differs, and ends with status 1 when one does.
+`steady` runs each game in the list twice from power on with the same buttons, and once more from a
+state saved halfway that is loaded into a console that was just turned on, and compares the hash of
+the state at every second, and that the loaded state saves back the same. It says the first second
+that differs, and fails when one does.

@@ -82,17 +82,19 @@ runs only those in its `games.tsv`.
 cargo build --release -p sgemu-lab
 target/release/sgemu-lab sweep FOLDER --jobs 8 --out DIR   # each game for 60 of the console's seconds
 target/release/sgemu-lab summary --out DIR                 # how far they got, failures by cause
-target/release/sgemu-lab boards --out DIR                  # the cartridges that wrote to their slot
+target/release/sgemu-lab notes --out DIR                   # the cartridges that wrote to their slot
 target/release/sgemu-lab steady GAME --seconds 30          # the same each time, and from a savestate?
 target/release/sgemu-lab identify FILE                     # what identifies a game, for games.tsv
 ```
 
 The harness runs it the same way (`./harness library sg1000 FOLDER`, then `./harness sweep sgemu`).
-A run's folder has `core.json` beside its record: the hash of the state at every second, and what the
-cartridge's board did. `boards` reads them out: a game whose writes to its slot are counted in the
-thousands has RAM on its board, and goes into the table in `crates/sgemu-core/src/cartridge.rs` with
-what was seen. What identifies a game is `sgemu_core::lab::identify`, the SHA-1 of its data, which
-the table is keyed by too.
+Every command is forge's (`forge-sweep`), and the lab says what it needs to know of the console. A
+run's folder has forge's `notes.json` beside its record: the hash of the state at every second, and
+what the core noted of the cartridge's board. `notes` reads them out: a game whose writes to its slot
+are counted in the thousands has RAM on its board, and goes into the table in
+`crates/sgemu-core/src/cartridge.rs` with what was seen. The pause button is never pressed in a run,
+as a press could leave the game paused. What identifies a game is `sgemu_core::lab::identify`, the
+SHA-1 of its data, which the table is keyed by too.
 
 ## Test programs
 
