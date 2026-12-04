@@ -21,24 +21,43 @@ cargo install --locked --git https://github.com/emuforge/forge forge-docs
 ```
 cargo build --release
 target/release/sgemu GAME.zip          # a .sg or .sc file, or a .zip with one in it
+target/release/sgemu --help            # the base's options, keys and modes, which are forge-app's
 ```
+
+The menu's **Machine** setting chooses the SG-1000 or the SC-3000, and **Region** NTSC or PAL. Both take
+effect at the next reset. The same program is the core for a front end (`--core`), and
+`--install-libretro DIR` puts the libretro core, `libsgemu_libretro.so` from `cargo build --release`, in a
+libretro front end's folder of cores.
 
 ## Without a window
 
 `sgemu-dev` runs the core alone. It only reads games.
 
 ```
-target/release/sgemu-dev run GAME.zip --frames 3000 --plays   # time, the picture's hash, and the writes to the slot
+target/release/sgemu-dev run GAME.zip --frames 3000 --plays   # time, the picture's hash, the board and the writes to the slot
 target/release/sgemu-dev shot GAME.zip --at 600,1800 --out g  # pictures as g-600.ppm and g-1800.ppm
 ```
 
+Its options, which its usage explains:
+
+- `--pal` and `--sc3000` choose the machine.
+- `--plays` presses buttons: pause and 1 at first, then mostly right, with 1 and 2 now and then.
+- `--board rom`, `ram8000:BYTES` or `basic` runs a game on another board than the table gives.
+- `--type FRAME:TEXT` types on the SC-3000's keyboard from a frame on, each key held for 4 frames.
+  `{NAME}` is a key by its name, and `{A+B}` two at once: `--type '300:10 PRINT 1{CR}RUN{CR}'`.
+
 `run` also prints `unanswered`: the writes to each 8 KB of the cartridge's slot that nothing on its
 board took. A game that writes there again and again has RAM on its board, which goes into the table
-in `crates/sgemu-core/src/cartridge.rs` with what was seen.
+in `crates/sgemu-core/src/cartridge.rs` with what was seen ([memory and
+cartridges](hw/cartridges.md#how-a-board-with-ram-is-found)). It ends with status 3 when the core refuses
+the game.
 
-The app runs on a hidden display with Weston's headless backend. With its GL renderer, the app on
-this machine waited for ever; with `--renderer=pixman` it runs, but its screenshots are black. So
-pictures for checks come from `sgemu-dev shot`.
+`run` is also how the core's speed is measured ([Performance](performance.md)).
+
+The app can run on a hidden display with Weston's headless backend. With Weston's GL renderer, the app
+waited for ever on the machine where this was tried; with `--renderer=pixman` it runs, but its screenshots
+are black.
+So pictures for checks come from `sgemu-dev shot`.
 
 ## Test data
 
@@ -49,7 +68,9 @@ it, they say "Not run" and pass. The chips' own tests are in forge (`forge-z80`,
 ## This documentation
 
 It is the Markdown in `docs/`, and emuforge.org makes the pages. The harness says
-[how it is written](https://github.com/emuforge/harness/blob/main/guides/documentation.md).
+[how it is written](https://github.com/emuforge/harness/blob/main/guides/documentation.md), and
+`forge-docs check .` (part of `tools/check.sh`) checks it. The code's own documentation is not published:
+`cargo doc --workspace --no-deps --open` builds it.
 
 ## The lab
 
@@ -87,7 +108,7 @@ mkdir -p $SEGA8_TESTS/zexall-sms && cd $SEGA8_TESTS/zexall-sms
 curl -LO https://github.com/maxim-zhao/zexall-sms/releases/download/v0.21/ZEXALL-SMS-0.21.zip
 unzip ZEXALL-SMS-0.21.zip -d 0.21
 
-SEGA8_TESTS=... cargo test --release -p sgemu-core --test zexall -- --nocapture   # about a minute
+SEGA8_TESTS=... cargo test --release -p sgemu-core --test zexall -- --nocapture   # 51 s on a Ryzen 9 5950X
 ```
 
 `crates/sgemu-core/tests/zexall.rs` runs both on an SG-1000 to their end (74 and 88 minutes of the

@@ -3,10 +3,11 @@
 The SC-3000 is an SG-1000 with a keyboard. Its 62 keys and its two joysticks are wired into one
 matrix of 8 rows and 12 columns, which the Z80 reads through an Intel 8255 PPI (programmable
 peripheral interface). A 63rd key, RESET, is on the Z80's `/NMI`. The SG-1000 has no PPI: its
-joypads are read on ports of their own (`crates/sgemu-core/src/input.rs`).
+joypads are read on ports of their own.
 
 In sgemu, the PPI is `crates/sgemu-core/src/ppi.rs`, the matrix and the names of the keys are
-`keyboard.rs`, and how the SC-3000's ports are decoded is in `bus.rs`.
+`keyboard.rs`, and how the SC-3000's ports are decoded is in `bus.rs` ([the SC-3000](sc-3000.md)). The
+SG-1000's pads are on [the controllers](controllers.md) page.
 
 ## Where the facts are from
 
@@ -19,37 +20,17 @@ In sgemu, the PPI is `crates/sgemu-core/src/ppi.rs`, the matrix and the names of
   that reset makes every port an input, that a mode word clears the output latches, and mode 0.
 - **SMS Power!'s "Keyboard" page**, a copy of MacDonald's section 5 that adds the port numbers $DC,
   $DD and $DE. It adds no other fact.
-- **What games do**, with `sgemu-dev --sc3000 --type` (its usage says how): which way the bits
-  go, and the RAM of the BASIC cartridges.
+- **What a program does**, with `sgemu-dev --sc3000 --type` (its usage says how): which way the bits
+  go (below).
 
 No other emulator's code was read for it.
 
 ## Ports
 
-On the SC-3000 the devices are not told apart by two address lines, as on the SG-1000, but by
-one each: the PPI answers where A5 is low, the VDP where A6 is, and the sound chip where A7 is. So
-the ranges overlap:
-
-| Ports | PPI | VDP | Sound chip | A read gives |
-|---|---|---|---|---|
-| $00–$1F | yes | yes | yes | the PPI's and the VDP's bytes together |
-| $20–$3F | | yes | yes | the VDP |
-| $40–$5F | yes | | yes | the PPI |
-| $60–$7F | | | yes | the open bus |
-| $80–$9F | yes | yes | | the PPI's and the VDP's bytes together |
-| $A0–$BF | | yes | | the VDP |
-| $C0–$DF | yes | | | the PPI |
-| $E0–$FF | | | | the open bus |
-
-A write goes to every device that answers. Within its range, the PPI's register is chosen by A1
-and A0 (port A, B, C, control: $DC to $DF), and the VDP's by A0. The sound chip cannot be read.
-
-- **The PPI and the VDP together**: MacDonald saw the PPI's byte "with a few bits corrupted", as
-  both drive the bus. sgemu gives the two bytes ANDed (guess: a low level wins), and the VDP takes
-  the read as its own.
-- **The open bus**: MacDonald found the byte that the Z80's last refresh cycle read, from the
-  address in its I and R registers. The Z80 crate does not tell the bus that address, so sgemu
-  gives $FF there (gap).
+The PPI answers at every port where address line A5 is low, and A1 and A0 choose its register: port A, B, C
+and control, at $DC to $DF and again in every range of 32 where A5 is low. The video chip and the sound chip
+answer in some of the same ranges: [the SC-3000](sc-3000.md#ports) has the whole table, and what a read
+gives where two devices answer.
 
 ## The PPI
 
@@ -68,7 +49,7 @@ Software writes $92 to the control register (ports A and B inputs, C an output, 
 then the row to port C: 7 for the joysticks. The 8255 starts with every port an input, and then
 nothing drives the 74LS145's inputs. sgemu takes them as high, as a TTL input that is left open
 reads (guess), so row 7 is read: SG-1000 games, which do not know the PPI, read their joysticks on
-an SC-3000 this way, and the twelve that were tried do.
+an SC-3000 this way.
 
 Port C reads its latch for its bits that are outputs, and 1 for those that are inputs (guess). Ports
 A and B read their latches while they are outputs (guess: MacDonald says so only of port C). Modes 1
@@ -101,7 +82,7 @@ same bits.
 
 **Pressed reads 0.** MacDonald's section 5 says that the inputs are pulled up and active low, and
 that an unused place "always returns 1", but also, above his table, that a pressed key "returns
-one". sgemu follows the first. What games do settles it: SC-3000 BASIC types what is pressed this
+one". sgemu follows the first. A program settles it: SC-3000 BASIC types what is pressed this
 way, and with the bits the other way round it sees every key held at once and fills the screen with
 "GOTO" (the word of one of its FUNC keys).
 
@@ -147,16 +128,8 @@ the gamepads.
 
 ## BASIC and other cartridges with RAM
 
-Each SC-3000 program in the No-Intro set was run on the SC-3000, first as ROM only and then on RAM
-boards (`sgemu-dev --board`), with keys typed. Seven need RAM, and are in the table of boards
-(`crates/sgemu-core/src/cartridge.rs`, with what was seen for each): BASIC Level III (Europe and
-Japan, 16 KB), BASIC Level II (2 KB), Home BASIC (16 KB), Electronic Salesman (8 KB) and Music Editor
-(Europe and Japan, 8 KB). The sizes are what each one uses, or the window that it writes to; only
-BASIC Level III (Europe) has a document behind it (MacDonald's Level III A, section 3). The other 20
-run as ROM only. 26 of the 27 answer the keys. Electronic Salesman (a prototype) shows its title and
-stays there, whatever was pressed, on each of the boards that were tried: why is not known.
-
-The Othello Multivision's games run as ROM only, on both machines, with no writes to their slot.
+BASIC and some other programs for the SC-3000 have RAM on their boards. sgemu knows which from its own table,
+and [memory and cartridges](cartridges.md#the-table) has the boards and how they were found.
 
 ## Not there yet
 
@@ -164,5 +137,5 @@ The Othello Multivision's games run as ROM only, on both machines, with no write
 - The byte of the Z80's refresh cycle on the open bus.
 - The SK-1100, the keyboard that plugs into the SG-1000 II, and the SF-7000.
 - The keys' legends with SHIFT, GRAPH and the Japanese letters are not in what we read. `sgemu-dev
-  --type` takes the shifted signs of a Japanese keyboard (`"` is SHIFT and 2), and BASIC typed them
-  as such.
+  --type` takes the shifted signs of a Japanese keyboard (`"` is SHIFT and 2), which is a guess for
+  the SC-3000.

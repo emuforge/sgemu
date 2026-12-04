@@ -2,9 +2,11 @@
   <img src="assets/logo/sgemu-text.svg" alt="sgemu" width="420">
 </p>
 
-A SG-1000 emulator core in Rust, part of [emuforge](https://emuforge.org).
+An SG-1000 and SC-3000 emulator core in Rust, part of [emuforge](https://emuforge.org), written from
+public documents and tests. It needs no BIOS, as these consoles have none.
 
-It has only just been started: `docs/status.md` says what works.
+It is new, and has not been launched yet: `docs/status.md` says what works, and `ROADMAP.md` what comes
+next.
 
 - **Documentation:** <https://emuforge.org/emulators/sgemu/docs/>
 - **What games do on it:** <https://emuforge.org/emulators/sgemu/compatibility/>

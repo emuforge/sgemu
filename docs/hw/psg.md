@@ -5,7 +5,7 @@ the board. The Mark III, Master System, Game Gear and Mega Drive have Sega's ver
 into their video chips. Both have three square-wave tone channels and one noise channel, each with
 its own volume. The two kinds differ in their noise, in what they do at power on, and in whether
 they hold the CPU on a write. The crate `forge-sn76489` emulates both, and knows no console: msemu
-will use it too.
+uses it too.
 
 The Z80 writes to it at any port from $40 to $7F. It cannot be read. Its input clock is the Z80's
 (3.579545 MHz on NTSC machines), and it divides that by 16, so it takes one step every 16 input
@@ -112,13 +112,33 @@ right, and bits 4 to 7 on the left. $FF puts everything on both sides. It acts o
 only: the Game Gear's speaker plays every channel. The core passes the byte with `Psg::stereo`.
 On other machines it stays $FF, and both sides are the same.
 
-## READY: how TI's chip holds the CPU
+## READY and /WAIT: how TI's chip holds the Z80
 
 TI's chip needs about 32 cycles of its input clock to load a byte (data sheet, section 7). Its
 READY output goes low at the start of the write and comes back when the byte is in. On the SG-1000
-and SC-3000, READY is wired to the Z80's /WAIT (MacDonald, SC-3000H notes, section 7), so each write
+and SC-3000, READY is wired to the Z80's `/WAIT` (MacDonald, SC-3000H notes, section 7), so each write
 holds the Z80; MacDonald confirmed that on an SC-3000. `Psg::write` returns how many input clocks
-READY stays low: 32 for TI's chip, and 0 for Sega's.
+READY stays low: 32 for TI's chip, and 0 for Sega's. The chip's input clock is the Z80's, so a clock is
+a T-state.
+
+**sgemu's bus turns the 32 clocks into 30 wait states** (`psg_write` in `crates/sgemu-core/src/bus.rs`).
+The Z80 drives `/IORQ` low early in T2 of the I/O cycle, and samples `/WAIT` in the automatic wait
+state that every I/O cycle has, and then once in each wait state that it adds (the input/output cycles in
+Zilog's manual). Taking READY to go low with `/IORQ` (guess), the samples come 1.5, 2.5, 3.5 and so on
+clocks after the write. Those from 2.5 to 31.5 find READY low, and each adds a wait state: 30 of them.
+
+Step by step, for `OUT ($7F),A` on an SG-1000, from T-state 0 of the instruction:
+
+1. T-states 0 to 3: the opcode fetch ($D3). 4 to 6: the read of the port number, $7F.
+2. T-state 7 is T1 of the I/O cycle, 8 is T2, and 9 the automatic wait. The Z80 crate tells the bus of the
+   write at 9 (`forge_z80::Bus::output`), as it does for every I/O cycle ([the Z80](z80.md#time-and-the-bus)).
+3. Port $7F has A7 high and A6 low, so it is the sound chip's. The bus runs the chip up to T-state 9, every
+   step that starts before it, and gives it the byte. The register changes then.
+4. The chip says 32, and the bus gives the Z80 30 wait states. They come after the automatic wait, so the
+   I/O cycle takes 4 + 30 = 34 T-states, and the instruction 41 in place of 11.
+5. The next instruction starts 30 T-states later than it would without the chip. The video chip and the
+   sound chip go on counting in the meantime, so a game that writes many bytes to the sound chip in a row
+   gets less done in a frame, as on a console.
 
 Two things are not settled. The data sheet says "approximately" 32 cycles, and MacDonald thinks
 that the chip looks at its bus once in 32 cycles, so the real hold may depend on when the write
@@ -169,4 +189,5 @@ made, in a section `SN76`; the sound already made is not in them.
   the counters and the free-running noise divider are guesses too (all at rest).
 - **When a byte takes effect:** TI's chip takes about 32 clocks to load it; sgemu changes the
   register at the time of the write.
-- **READY** is always 32 clocks on TI's chip and none on Sega's, as above.
+- **READY** is always 32 clocks on TI's chip and none on Sega's, as above, and that it goes low with
+  `/IORQ`, which makes 30 wait states, is a guess.

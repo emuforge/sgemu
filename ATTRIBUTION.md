@@ -40,7 +40,8 @@ and not to them. Each chip crate's `README.md` names what that chip rests on, in
   another emulator's Z80, so it checks consistency, and Zilog's manual, the documents above and z80test
   decide where they differ.
 - **Patrik Rak's z80test** 1.2a (MIT): expected values measured on a real Z80. Its six `.tap` files are in
-  `crates/forge-z80/tests/data/z80test/`, with its license beside them, and run in every check.
+  forge's `crates/forge-z80/tests/data/z80test/`, with its license beside them, and run in every check of
+  forge.
 
 The chip crates' `README.md` files, in forge, name the exact commits and what each test covers.
 

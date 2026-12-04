@@ -77,6 +77,9 @@ pub enum Error {
     Empty,
     /// It is bigger than the 48 KB that the slot shows without a board with banks.
     TooBig(usize),
+    /// A board with RAM was asked for with none: `RamAt8000 { size: 0 }`, or more than the 16 KB
+    /// from $8000 to $BFFF.
+    RamSize(usize),
 }
 
 impl fmt::Display for Error {
@@ -86,6 +89,7 @@ impl fmt::Display for Error {
             Self::TooBig(size) => {
                 write!(f, "{size} bytes is more than this console's cartridges have")
             }
+            Self::RamSize(size) => write!(f, "a board cannot have {size} bytes of RAM at $8000"),
         }
     }
 }
@@ -130,6 +134,11 @@ impl Cartridge {
     pub fn load_as(file: &[u8], board: Board) -> Result<Self, Error> {
         if file.is_empty() {
             return Err(Error::Empty);
+        }
+        if let Board::RamAt8000 { size } = board
+            && !(1..=0x4000).contains(&size)
+        {
+            return Err(Error::RamSize(size));
         }
         let sha1 = sha1_smol::Sha1::from(file).digest().to_string();
         let fits = match board {
@@ -186,7 +195,9 @@ impl Cartridge {
                 self.ram[at % size] = value
             }
             Board::Basic if at >= 0x8000 => self.ram[at - 0x8000] = value,
-            _ if at < SLOT => self.unanswered[at >> 13] += 1,
+            _ if at < SLOT => {
+                self.unanswered[at >> 13] = self.unanswered[at >> 13].saturating_add(1);
+            }
             _ => {}
         }
     }
@@ -210,6 +221,14 @@ mod tests {
         assert_eq!(cartridge.read(0x4123), Some(0x01));
         assert_eq!(cartridge.read(0x8000), Some(0x00));
         assert_eq!(cartridge.read(0xC000), None);
+    }
+
+    #[test]
+    fn a_board_with_no_ram_or_too_much_is_refused() {
+        for size in [0, 0x4001] {
+            let board = Board::RamAt8000 { size };
+            assert_eq!(Cartridge::load_as(&[0; 0x2000], board).unwrap_err(), Error::RamSize(size));
+        }
     }
 
     #[test]

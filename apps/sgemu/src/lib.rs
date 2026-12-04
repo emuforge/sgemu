@@ -6,8 +6,13 @@
 //! [`EMULATOR`], and a front end takes the core as [`CORE`].
 #![deny(unsafe_code)]
 
+use std::path::Path;
+
+use forge_app::files;
 use forge_app::screen::Screen;
-use forge_app::standalone::{Button, Console, Core, Emulator, Opens, PLAYERS, Setting, Values};
+use forge_app::standalone::{
+    Button, Console, Core, Emulator, Opens, PLAYERS, Setting, Start, Values,
+};
 use sgemu_core::input::button as pad;
 use sgemu_core::keyboard;
 use sgemu_core::{Console as Sg, Machine, Settings, Video, palette};
@@ -73,7 +78,7 @@ static SETTINGS: [Setting; 2] = [
     Setting {
         name: "machine",
         label: "Machine",
-        values: Values::Choice(&["SG-1000", "SC-3000"]),
+        values: Values::Choice(&["Auto", "SG-1000", "SC-3000"]),
         default: 0,
         // It is which console it is.
         at_reset: true,
@@ -96,7 +101,7 @@ pub static EMULATOR: Emulator = Emulator {
     name: "sgemu",
     version: env!("CARGO_PKG_VERSION"),
     commit: option_env!("EMUFORGE_BUILD_COMMIT"),
-    files: &["sg", "sc"],
+    files: &["sg", "sc", "zip"],
     buttons: &BUTTONS,
     settings: &SETTINGS,
     help: "\
@@ -107,7 +112,7 @@ SC-3000: your keyboard is its keyboard, and keys that are buttons of the control
   (GRAPH), right Alt (FUNC). Home is HOME CLR, End BREAK, Page Up the pi key, Page Down
   ENG DIER'S, Backspace and Delete INS DEL. RESET is F9 and the pause button; Enter is
   only CR there.",
-    load: |game, settings| Ok(Box::new(Game::load(game, settings)?)),
+    load: |_, _| Err("sgemu opens games by their path".into()),
 };
 
 fn held_buttons(held: u16) -> u16 {
@@ -132,9 +137,37 @@ struct Game {
     colours: [[u8; 4]; 16],
 }
 
+/// A game's data, and whether its file says that it is the SC-3000's: a `.sc` file, or a `.zip` with
+/// one in it. The cartridges do not say so themselves.
+///
+/// # Errors
+/// The file cannot be read, or has no game in it.
+pub fn read(path: &Path) -> Result<(Vec<u8>, bool), String> {
+    let zip = path.extension().is_some_and(|end| end.eq_ignore_ascii_case("zip"));
+    if zip {
+        if let Ok(data) = files::read_game(path, &["sc"]) {
+            return Ok((data, true));
+        }
+        return files::read_game(path, &["sg"]).map(|data| (data, false));
+    }
+    let sc = path.extension().is_some_and(|end| end.eq_ignore_ascii_case("sc"));
+    files::read_game(path, &["sg", "sc"]).map(|data| (data, sc))
+}
+
 impl Game {
-    fn load(game: &[u8], settings: &[i32]) -> Result<Self, String> {
-        let machine = if settings[0] == 1 { Machine::Sc3000 } else { Machine::Sg1000 };
+    /// Opens a game by its path, so that "Auto" can choose the SC-3000 for a `.sc` file.
+    fn open(path: &Path, start: &Start) -> Result<Box<dyn Console>, String> {
+        let (game, sc) = read(path)?;
+        Ok(Box::new(Self::load(&game, start, sc)?))
+    }
+
+    fn load(game: &[u8], settings: &[i32], sc: bool) -> Result<Self, String> {
+        let machine = match settings[0] {
+            1 => Machine::Sg1000,
+            2 => Machine::Sc3000,
+            _ if sc => Machine::Sc3000,
+            _ => Machine::Sg1000,
+        };
         let video = if settings[1] == 1 { Video::Pal } else { Video::Ntsc };
         let settings = Settings { machine, video, ..Settings::default() };
         let console = Sg::load(game, &settings).map_err(|e| e.to_string())?;
@@ -246,8 +279,9 @@ impl Console for Game {
     }
 }
 
-/// The core as a front end takes it: a game is a file that is read whole.
-pub static CORE: Core = Core { emulator: &EMULATOR, opens: Opens::Files };
+/// The core as a front end takes it: a game is opened by its path, as its file's name is what says
+/// whether it is the SC-3000's.
+pub static CORE: Core = Core { emulator: &EMULATOR, opens: Opens::Paths(Game::open) };
 
 /// What the desktop knows the app by: its id, its icon and its desktop entry (forge-app's
 /// `desktop`). A front end can show the icon too.
@@ -261,7 +295,7 @@ pub const DESKTOP: forge_app::desktop::App = forge_app::desktop::App {
 #[cfg(not(target_os = "android"))]
 pub fn main() -> std::process::ExitCode {
     forge_app::desktop::set(DESKTOP);
-    forge_app::standalone::main(&EMULATOR)
+    forge_app::standalone::main_with_paths(&EMULATOR, Game::open)
 }
 
 /// Where Android starts the app (forge-app's NativeActivity). A front end with several cores in
@@ -270,7 +304,7 @@ pub fn main() -> std::process::ExitCode {
 #[allow(unsafe_code, reason = "the activity finds the app by this name")]
 #[unsafe(no_mangle)]
 fn android_main(app: forge_app::standalone::AndroidApp) {
-    forge_app::standalone::android_main(&EMULATOR, app);
+    forge_app::standalone::android_main_with_paths(&EMULATOR, Game::open, app);
 }
 
 #[cfg(test)]
@@ -289,7 +323,7 @@ mod tests {
 
     fn sc3000() -> Game {
         // A ROM of `HALT`s.
-        Game::load(&[0x76; 0x2000], &[1, 0]).expect("a ROM loads")
+        Game::load(&[0x76; 0x2000], &[2, 0], false).expect("a ROM loads")
     }
 
     #[test]
@@ -318,7 +352,7 @@ mod tests {
 
     #[test]
     fn only_the_sc3000_takes_keys() {
-        let sg = Game::load(&[0x76; 0x2000], &[0, 0]).expect("a ROM loads");
+        let sg = Game::load(&[0x76; 0x2000], &[0, 0], false).expect("a ROM loads");
         assert!(sg.keys().is_empty());
         assert_eq!(sc3000().keys().len(), LAYOUT.len());
     }
@@ -342,7 +376,19 @@ mod tests {
         assert!(game.reset());
         game.run_frame([0; PLAYERS]);
         assert!(!game.reset, "it is held for one frame");
-        let mut sg = Game::load(&[0x76; 0x2000], &[0, 0]).expect("a ROM loads");
+        let mut sg = Game::load(&[0x76; 0x2000], &[0, 0], false).expect("a ROM loads");
         assert!(!sg.reset(), "the SG-1000 has no reset button");
+    }
+
+    #[test]
+    fn auto_is_the_sc_3000_for_a_sc_file_and_a_setting_wins() {
+        let machine = |settings: &[i32], sc| {
+            let game = Game::load(&[0x76; 0x2000], settings, sc).expect("a ROM loads");
+            game.console.settings().machine
+        };
+        assert_eq!(machine(&[0, 0], true), Machine::Sc3000);
+        assert_eq!(machine(&[0, 0], false), Machine::Sg1000);
+        assert_eq!(machine(&[1, 0], true), Machine::Sg1000);
+        assert_eq!(machine(&[2, 0], false), Machine::Sc3000);
     }
 }

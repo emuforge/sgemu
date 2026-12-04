@@ -5,7 +5,7 @@
 //! They are not in the repository (`docs/development.md`, "Test programs", says how to fetch them).
 //! `SEGA8_TESTS` is the folder that has them as `zexall-sms/0.21/zexdoc.sms` and `zexall.sms`.
 //! Without it these tests say "Not run" and pass, and so they do in a debug build, where they would
-//! take hours. Both take about two minutes in release:
+//! take hours. Both together take about a minute in release:
 //!
 //! ```sh
 //! SEGA8_TESTS=~/emuforge/sega8-bench/tests \

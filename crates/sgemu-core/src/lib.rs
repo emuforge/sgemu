@@ -243,4 +243,18 @@ mod tests {
         sg.run_frame([0; 2]);
         assert_eq!(sg.bus.matrix.columns(0), 0);
     }
+
+    /// When this fails, what is in a state changed: give the section that changed (`SGCO`, or the
+    /// bus's `SGBS`) a new version, and still read the one before. The chips' layouts are forge's,
+    /// and are part of it.
+    #[test]
+    fn the_layout_of_a_state_is_sgco_1_with_sgbs_2() {
+        for machine in [Machine::Sg1000, Machine::Sc3000] {
+            let settings = Settings { machine, ..Settings::default() };
+            let mut sg = Console::load(&counting(), &settings).expect("a cartridge");
+            let mut io = StateIo::probe();
+            sg.state(&mut io);
+            assert_eq!(io.shape_hash(), 7049860747623440459, "{machine:?}: {}", io.shape());
+        }
+    }
 }
