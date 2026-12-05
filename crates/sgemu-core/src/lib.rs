@@ -138,6 +138,12 @@ impl Console {
         self.bus.vdp.picture()
     }
 
+    /// The console's 2 KB of RAM, for tools that compare runs.
+    #[must_use]
+    pub fn ram(&self) -> &[u8] {
+        &self.bus.ram
+    }
+
     /// The sound of the last frame: left and right in turn.
     #[must_use]
     pub fn sound(&self) -> &[i16] {
