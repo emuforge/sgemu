@@ -54,6 +54,31 @@ the game.
 
 `run` is also how the core's speed is measured ([Performance](performance.md)).
 
+### Comparing two builds
+
+A change for speed must not change what games do. `sgemu-dev` has what forge's
+[`tools/builds.py`](https://github.com/emuforge/forge/blob/main/tools/builds.py) needs to compare a
+build with the one before it, frame by frame, and to time both (the harness's
+[optimize playbook](https://github.com/emuforge/harness/blob/main/guides/playbooks/optimize.md)):
+
+- `verify --out FILE`: four hashes for each frame, of the RAM, the picture, the sound and the whole
+  state.
+- `core --out FILE`: one hash for each frame, of the RAM and the state.
+- `reload`: loads states in the middle of a run, into a console that has run other frames, and fails
+  unless what follows is the same.
+- `run`: its line of JSON also has `us`, the CPU time of a frame in microseconds, and `ram`, a hash of
+  the RAM at the end.
+
+```
+python3 ../forge/tools/builds.py cases /tmp/cases.json --games FOLDER --end .zip --every 1 -- --frames 3000 --plays
+python3 ../forge/tools/builds.py compare OLD/sgemu-dev NEW/sgemu-dev /tmp/cases.json --out /tmp/results.jsonl
+python3 ../forge/tools/builds.py reload NEW/sgemu-dev /tmp/cases.json
+python3 ../forge/tools/builds.py times OLD/sgemu-dev NEW/sgemu-dev /tmp/cases.json --rounds 2
+```
+
+A list of cases names games, so it is kept outside of every repository. The SF-7000's disks in the
+SG-1000 folder have no cartridge in them, and `compare` lists them as failed.
+
 The app can run on a hidden display with Weston's headless backend. With Weston's GL renderer, the app
 waited for ever on the machine where this was tried; with `--renderer=pixman` it runs, but its screenshots
 are black.

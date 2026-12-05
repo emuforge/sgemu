@@ -61,7 +61,7 @@ picture ([the video chip](hw/vdp.md#a-frame)).
 
 **The Z80 leads, and the others run late.** The bus is the only way between them. Every access tells it
 the T-state that the Z80 samples `/WAIT` in ([the Z80](hw/z80.md#time-and-the-bus)), and the bus catches the
-chip that it reaches up to that moment before it answers.
+chip that it reaches up to that moment before it answers, where the answer depends on it (below).
 
 | Between | Where they meet | What passes |
 |---|---|---|
@@ -88,19 +88,23 @@ The SC-3000 decodes its ports by one line for each device, so some ports reach t
 
 ### Interrupts
 
-- **`/INT`** is the video chip's: low while its frame flag and its IE bit are set. The Z80 asks for it in
-  the last T-state of each instruction, and the video chip answers from when its next flag is due, without
-  drawing. Games use interrupt mode 1, at $0038. What the bus holds in the acknowledge is not known, and is
+- **`/INT`** is the video chip's: low while its frame flag and its IE bit are set. The Z80 samples it in
+  the last T-state of an instruction, from the time that the video chip says it can next go low on, or after
+  a write, a port access or an interrupt; before that time it is high. The video chip answers from when its
+  next flag is due, without drawing. Games use interrupt mode 1, at $0038. What the bus holds in the acknowledge is not known, and is
   $FF here (guess).
 - **`/NMI`** is the pause button on the SG-1000 and the RESET key on the SC-3000: an edge when it is
   pressed, and the Z80 goes to $0066.
 
 ## What runs late, and why nothing can see it
 
-- **The video chip** draws only when something names a time: a port access, a status read, or the end of
-  the frame. Then it draws every dot that starts before that time, in the order that the chip would, so a
-  register written in the middle of a line changes every dot after it. Nothing outside the chip can see a
-  dot before it is drawn, as everything that reads the chip catches it up first. `/INT` is answered from the
+- **The video chip** draws only when something names a time: a register write, a status read, or the end
+  of the frame. Then it draws every dot that starts before that time, in the order that the chip would, so a
+  register written in the middle of a line changes every dot after it. A write to its memory draws nothing:
+  it waits in a queue and goes in when the drawing reaches the write's time, so the dots before it still see
+  the old byte. A read of its memory takes the byte that memory holds after the writes before it. Nothing
+  outside the chip can see a dot before it is drawn, as everything that reads the picture or the status
+  catches it up first. `/INT` is answered from the
   time that the flag is due, which does not depend on drawing. A test compares drawing late with drawing dot
   by dot over random accesses.
 - **The sound chip** makes its steps only when it is written to, and at the end of the frame. Nothing can

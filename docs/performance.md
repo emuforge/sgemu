@@ -11,44 +11,59 @@ with no threads and no allocation while it runs.
 
 | What is done | Why the result is the same |
 |---|---|
-| **The video chip runs late.** It draws only when the Z80 reaches it through a port, and at the end of the frame | Every read of it catches it up first, and `/INT` is answered from the time that the frame flag is due, without drawing ([Architecture](architecture.md#what-runs-late-and-why-nothing-can-see-it)) |
-| **It draws in spans:** a whole line at once where no access falls in it, and the border lines below the picture in one step | The spans give the same dots, reads and state as dot by dot. A test in `forge-tms9918` (`tests/timing.rs`) compares both over random accesses |
+| **The video chip runs late.** It draws only when a register is written, the status is read, and at the end of the frame. A write to its memory waits in a queue and goes in when the drawing reaches the write's time; a read takes the byte that memory holds after the writes before it | The drawing sees each write from its own dot on, as before. Every read of the status catches it up first, and `/INT` is answered from the time that the frame flag is due, without drawing ([Architecture](architecture.md#what-runs-late-and-why-nothing-can-see-it)) |
+| **It draws in spans:** a whole line at once where no access falls in it, the border lines below the picture in one step, and the rest of a line as one span, with each timed read at its dot and the dots between them drawn at the next load of the shift register | Only a load changes what the dots show. A test in `forge-tms9918` (`tests/timing.rs`) compares drawing late with drawing dot by dot over random accesses, and a unit test compares spans of every length with one dot at a time in each mode |
+| **A column's 8 dots at once:** the pattern's two colours are worked out once, all 8 dots come from one multiply (`forge-planar`), and the sprites are looked at only where the line has any of their dots | `forge-planar`'s tests compare it with each bit alone, for every pattern and pair of colours |
 | **The sound chip runs late and in batches.** Where no counter reaches zero and the noise does not shift, many steps are made at once | A test in `forge-sn76489` makes the same writes in one batch, in many and step by step, and compares the samples |
-| **A halted Z80 skips** to the first cycle where `/INT` could go low, in one step, and counts its NOPs in R | A test in `forge-z80` runs a halted CPU NOP by NOP and skipping, with interrupts at many times |
+| **The Z80 asks for `/INT` only when it can be low,** from the time that the video chip gives, or after a write, a port access or an interrupt; a halted Z80 skips to that time in one step, and counts its NOPs in R | Before that time the line is high. Tests in `forge-z80` run both ways and compare the CPU, every access and memory |
 | **The Z80 runs whole instructions,** and tells the bus of each access with its T-state | Only an access can reach another part, and it carries its own time |
 | **Input is taken once a frame,** and the SC-3000's matrix is made then | The buttons and keys do not change within a frame |
 
 Not done, as nothing has counted a need for it yet: frames without a picture or sound, and passing loops
 that wait for the frame's interrupt.
 
+### How it was checked
+
+Each change was compared with the build before it, frame by frame, with forge's `tools/builds.py`
+([Development](development.md#comparing-two-builds)): the RAM, the picture, the sound and the whole state
+of every frame of 3,000, with buttons pressed (`--plays`), for all 240 cartridges of the No-Intro
+SG-1000 set. Every frame was the same. `reload`, which loads states in the middle of runs, found no
+difference. The core's tests and the test programs pass.
+
 ## How fast the core is
 
-**Measured** with `sgemu-dev run GAME --frames 5000` in a release build of `43d7b6d` (forge `0a2604a`), which
-times only the frames: the core's own work, with the picture as colour numbers and the sound as samples, and
-nothing shown or played. Each ran from power on, with `--plays` pressing buttons, but for the SC-3000, where
-nothing was pressed. Two rounds, one after the other.
+The CPU time of a frame (`sgemu-dev run GAME --frames 5000 --plays`), with commit `d4ac1f3`'s core (on
+forge `fb2cf8a`) and this one's (on forge `79785d0`), timed in turns on one CPU by forge's `builds.py
+times`, the lowest of two rounds. An **AMD Ryzen 9 5950X**, on 2026-12-05, with little else running (a
+load of about 1 on its 32 threads):
 
-The computer: an **AMD Ryzen 9 5950X**, Linux, the `powersave` governor. **Other work was running at the same
-time** (a load average of about 8 to 10 on 32 threads), so these numbers can be lower than on a quiet machine.
+| Run | Before | After | Of the old time |
+|---|---|---|---|
+| Flicky (Japan) (Rev 1) | 305 µs | 179 µs | 0.59 |
+| Girl's Garden (Japan, Australia) | 225 µs | 129 µs | 0.57 |
+| Bank Panic (Japan) | 148 µs | 73 µs | 0.49 |
+| Champion Golf (Japan) (Rev 1) | 142 µs | 77 µs | 0.54 |
+| Congo Bongo (Japan) | 182 µs | 114 µs | 0.62 |
 
-| Run | Machine | Board | Frames a second, round 1 | Round 2 | Time for a frame |
-|---|---|---|---|---|---|
-| Champion Golf (Japan) (Rev 1) | SG-1000, NTSC | ROM | 6,517 | 6,630 | 0.15 ms |
-| Bank Panic (Japan) | SG-1000, NTSC | ROM | 6,063 | 6,374 | 0.16 ms |
-| The Castle (Japan) | SG-1000, NTSC | RAM at $8000 | 5,965 | 6,062 | 0.17 ms |
-| Congo Bongo (Japan) | SG-1000, PAL | ROM | 5,476 | 5,516 | 0.18 ms |
-| BASIC Level III (Europe, Australia, New Zealand) | SC-3000, NTSC | RAM at $8000 | 5,180 | 5,141 | 0.19 ms |
-| Congo Bongo (Japan) | SG-1000, NTSC | ROM | 5,146 | 5,104 | 0.20 ms |
+Over the five, the core takes **0.56 of its old time**. A frame of the console is 16.7 ms, so the core
+needs about one hundredth of one core of this machine for real time. Games that write the video chip's
+memory while the picture is drawn, as Flicky does, still cost the most: each write splits a line.
 
-So the core runs at **85 to 110 times the console's speed** on this machine, on one thread. A PAL frame has 313
-lines in place of 262, but the 51 more are border, where the video chip passes each line's quiet dots in one
-step.
+### The app in use
 
-**What this does not show:** how fast it is on modest hardware, which was not tried; the whole app in use,
-from the core to the screen, with the picture shown, the sound played and input read, which is **not measured
-yet**; and how it compares with other builds, as there is no earlier build to compare with and no speed
-standard yet. Each number is one run of 5,000 frames (83 seconds of an NTSC console), and the two rounds differ
-by up to 5%.
+The whole app (all its threads, the kernel's time too) on a Wayland desktop with an Intel Arc A750,
+*Flicky* from power on without buttons, at volume 0, for 21 seconds at normal speed. The old and the new
+app in turns, twice, on the same day and machine:
+
+| | Before | After |
+|---|---|---|
+| % of one CPU core | 4.86 and 4.76 | 3.81 and 3.76 |
+
+What is left is mostly the app's own work for each frame, which forge-app does for every emulator:
+showing the picture, the window and the sound.
+
+**What this does not show:** how fast it is on modest hardware, which was not tried, and the app with
+sound played or in play. Each number is the lowest of two runs of 5,000 frames.
 
 To measure it again:
 
