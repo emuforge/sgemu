@@ -94,8 +94,9 @@ There is no base. **Every agent that works on it gets these limits in its task, 
 - **Not used, not opened:** the source of any other emulator of the SG-1000, SC-3000, Master
   System, Game Gear, ColecoVision or MSX, or of any Z80, TMS9918 or SN76489 core inside one, in any
   language or form (HDL too), whatever its license. Its README, license and file names may be read.
-  Leaked or confidential documents, such as Sega's own manuals of unstated origin. The console
-  maker's ROMs and firmware, and disassemblies of them. mdemu's Z80, which is ported from an
+  Leaked or confidential documents, such as Sega's own manuals of unstated origin. Disassemblies
+  of the console maker's ROMs and firmware, and their bytes; the original can only be watched
+  where it meets the game ([how](https://github.com/emuforge/harness/blob/main/guides/firmware.md)). mdemu's Z80, which is ported from an
   emulator of these consoles.
 - **Facts are taken, and text, code and tables are not copied.** A table that is in the hardware is
   made from a published formula or measurement. Where only a dump or an emulator has it, the gap is
