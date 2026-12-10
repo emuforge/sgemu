@@ -84,6 +84,7 @@ static SETTINGS: [Setting; 2] = [
         at_reset: true,
         on_controls: false,
         excludes: "",
+        per_game: false,
     },
     Setting {
         name: "region",
@@ -93,6 +94,7 @@ static SETTINGS: [Setting; 2] = [
         at_reset: true,
         on_controls: false,
         excludes: "",
+        per_game: false,
     },
 ];
 
@@ -101,7 +103,7 @@ pub static EMULATOR: Emulator = Emulator {
     name: "sgemu",
     version: env!("CARGO_PKG_VERSION"),
     commit: option_env!("EMUFORGE_BUILD_COMMIT"),
-    files: &["sg", "sc", "zip"],
+    files: &["sc", "sg"],
     buttons: &BUTTONS,
     own_screen: false,
     settings: &SETTINGS,
@@ -113,7 +115,7 @@ SC-3000: your keyboard is its keyboard, and keys that are buttons of the control
   (GRAPH), right Alt (FUNC). Home is HOME CLR, End BREAK, Page Up the pi key, Page Down
   ENG DIER'S, Backspace and Delete INS DEL. RESET is F9 and the pause button; Enter is
   only CR there.",
-    load: |_, _| Err("sgemu opens games by their path".into()),
+    load: Game::load_entry,
 };
 
 fn held_buttons(held: u16) -> u16 {
@@ -156,10 +158,12 @@ pub fn read(path: &Path) -> Result<(Vec<u8>, bool), String> {
 }
 
 impl Game {
-    /// Opens a game by its path, so that "Auto" can choose the SC-3000 for a `.sc` file.
-    fn open(path: &Path, start: &Start) -> Result<Box<dyn Console>, String> {
-        let (game, sc) = read(path)?;
-        Ok(Box::new(Self::load(&game, start, sc)?))
+    /// Loads a game from bytes, using [`Start::game_name`] so "Auto" chooses the SC-3000 for `.sc`.
+    fn load_entry(game: &[u8], start: &Start) -> Result<Box<dyn Console>, String> {
+        let sc = start.game_name().is_some_and(|name| {
+            Path::new(name).extension().is_some_and(|end| end.eq_ignore_ascii_case("sc"))
+        });
+        Ok(Box::new(Self::load(game, start, sc)?))
     }
 
     fn load(game: &[u8], settings: &[i32], sc: bool) -> Result<Self, String> {
@@ -280,9 +284,8 @@ impl Console for Game {
     }
 }
 
-/// The core as a front end takes it: a game is opened by its path, as its file's name is what says
-/// whether it is the SC-3000's.
-pub static CORE: Core = Core { emulator: &EMULATOR, opens: Opens::Paths(Game::open) };
+/// The core as a front end takes it: a game is read whole, and its filename says whether it is `.sc`.
+pub static CORE: Core = Core { emulator: &EMULATOR, opens: Opens::Files };
 
 /// What the desktop knows the app by: its id, its icon and its desktop entry (forge-app's
 /// `desktop`). A front end can show the icon too.
@@ -296,7 +299,7 @@ pub const DESKTOP: forge_app::desktop::App = forge_app::desktop::App {
 #[cfg(not(target_os = "android"))]
 pub fn main() -> std::process::ExitCode {
     forge_app::desktop::set(DESKTOP);
-    forge_app::standalone::main_with_paths(&EMULATOR, Game::open)
+    forge_app::standalone::main(&EMULATOR)
 }
 
 /// Where Android starts the app (forge-app's NativeActivity). A front end with several cores in
@@ -305,7 +308,7 @@ pub fn main() -> std::process::ExitCode {
 #[allow(unsafe_code, reason = "the activity finds the app by this name")]
 #[unsafe(no_mangle)]
 fn android_main(app: forge_app::standalone::AndroidApp) {
-    forge_app::standalone::android_main_with_paths(&EMULATOR, Game::open, app);
+    forge_app::standalone::android_main(&EMULATOR, app);
 }
 
 #[cfg(test)]
