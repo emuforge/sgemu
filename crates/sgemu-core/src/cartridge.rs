@@ -28,6 +28,12 @@ pub enum Board {
     /// ROM, RAM on the board from $8000 to $FFFF, and the console's own RAM off: BASIC Level III
     /// with all four of its RAM chips (MacDonald, section 3).
     Basic,
+    /// Taiwanese Type A board: 8 KB RAM mapped at $2000 to $3FFF alongside ROM (SMS Power!,
+    /// "SG-1000 Mappers").
+    TaiwaneseRamA,
+    /// Taiwanese Type B board: 8 KB RAM mapped at $C000 to $FFFF (mirrored every 8 KB), turning
+    /// the console's own 1 KB RAM off (SMS Power!, "SG-1000 Mappers").
+    TaiwaneseRamB,
 }
 
 /// What the table says of each board that is known, by the SHA-1 of the cartridge's data in lower
@@ -142,7 +148,7 @@ impl Cartridge {
         }
         let sha1 = sha1_smol::Sha1::from(file).digest().to_string();
         let fits = match board {
-            Board::Rom => SLOT,
+            Board::Rom | Board::TaiwaneseRamA | Board::TaiwaneseRamB => SLOT,
             Board::RamAt8000 { .. } | Board::Basic => 0x8000,
         };
         if file.len() > fits {
@@ -152,6 +158,7 @@ impl Cartridge {
             Board::Rom => Vec::new(),
             Board::RamAt8000 { size } => vec![0; size],
             Board::Basic => vec![0; 0x8000],
+            Board::TaiwaneseRamA | Board::TaiwaneseRamB => vec![0; 0x2000],
         };
         let mask = file.len().next_power_of_two() - 1;
         Ok(Self { rom: file.to_vec(), mask, board, ram, sha1, unanswered: [0; 6] })
@@ -172,7 +179,7 @@ impl Cartridge {
     /// Whether the console's own RAM is on.
     #[must_use]
     pub fn console_ram(&self) -> bool {
-        self.board != Board::Basic
+        !matches!(self.board, Board::Basic | Board::TaiwaneseRamB)
     }
 
     /// A read in its part of memory, or `None` where nothing on the board answers.
@@ -182,6 +189,8 @@ impl Cartridge {
         match self.board {
             Board::RamAt8000 { size } if (0x8000..SLOT).contains(&at) => Some(self.ram[at % size]),
             Board::Basic if at >= 0x8000 => Some(self.ram[at - 0x8000]),
+            Board::TaiwaneseRamA if (0x2000..0x4000).contains(&at) => Some(self.ram[at - 0x2000]),
+            Board::TaiwaneseRamB if at >= 0xC000 => Some(self.ram[(at - 0xC000) & 0x1FFF]),
             _ if at < SLOT => self.rom.get(at & self.mask).copied(),
             _ => None,
         }
@@ -195,6 +204,12 @@ impl Cartridge {
                 self.ram[at % size] = value
             }
             Board::Basic if at >= 0x8000 => self.ram[at - 0x8000] = value,
+            Board::TaiwaneseRamA if (0x2000..0x4000).contains(&at) => {
+                self.ram[at - 0x2000] = value;
+            }
+            Board::TaiwaneseRamB if at >= 0xC000 => {
+                self.ram[(at - 0xC000) & 0x1FFF] = value;
+            }
             _ if at < SLOT => {
                 self.unanswered[at >> 13] = self.unanswered[at >> 13].saturating_add(1);
             }

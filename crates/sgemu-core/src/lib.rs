@@ -144,6 +144,28 @@ impl Console {
         &self.bus.ram
     }
 
+    /// Mutable slice to the console's work RAM (1 KB on SG-1000, 2 KB on SC-3000).
+    #[must_use]
+    pub fn ram_mut(&mut self) -> &mut [u8] {
+        let len = match self.settings.machine {
+            Machine::Sg1000 => 0x400,
+            Machine::Sc3000 => 0x800,
+        };
+        &mut self.bus.ram[..len]
+    }
+
+    /// The VDP's 16 KB of video RAM (for tools and optional overlays).
+    #[must_use]
+    pub fn vdp_vram(&self) -> &[u8; 0x4000] {
+        self.bus.vdp.vram()
+    }
+
+    /// The VDP's 8 registers (for tools and optional overlays).
+    #[must_use]
+    pub fn vdp_registers(&self) -> [u8; 8] {
+        self.bus.vdp.registers()
+    }
+
     /// The sound of the last frame: left and right in turn.
     #[must_use]
     pub fn sound(&self) -> &[i16] {
