@@ -11,9 +11,10 @@ a page for each part.
 | `forge-tms9918` | TI's TMS9918A video display processor (TMS9929A for PAL), drawn late and exact to the dot. |
 | `forge-sn76489` | The SN76489 sound chip, TI's and Sega's, made in batches. |
 | `sgemu-core` | The SG-1000 and SC-3000: the bus, the cartridge and its board, the pads, the SC-3000's PPI and keyboard, and the frame. |
-| `apps/sgemu` | The app: forge's `forge-app`, told what the SG-1000 is. It is also the core that a front end of several cores takes. |
-| `apps/sgemu-libretro` | The libretro core: forge's adapter over the same core, with nothing of sgemu's own. |
-| `apps/sgemu-dev`, `apps/sgemu-lab` | Tools without a window: timing, pictures and boards, and the compatibility lab ([Development](development.md)). |
+| `apps/sgemu` | The app: forge's `forge-app`, told what the SG-1000 and SC-3000 are, plus default-built optional extras. Standalone, `--control`, `--core`, and the `CORE` struct that front ends load. |
+| `apps/sgemu-libretro` | The loadable native core: dual-exports libretro (`retro_*`) via `forge-libretro` and the emuforge C API (`emuforge_*` v0.2) via `forge-c`, with embedded icon and controller layout assets. |
+| `apps/sgemu-wasm` | The WebAssembly core: forge's `forge-wasm` zero-import adapter over `sgemu::CORE`. |
+| `apps/sgemu-dev`, `apps/sgemu-lab` | Tools without a window: timing, pictures, board discovery, build comparison, and the compatibility lab ([Development](development.md)). |
 
 The chip crates are forge's (written for sgemu), and msemu uses the Z80 and the sound chip.
 `sgemu-core` has no window, sound device, clock or file. It takes the buttons and keys for a frame, and
@@ -115,11 +116,10 @@ The SC-3000 decodes its ports by one line for each device, so some ports reach t
 
 ## Savestates
 
-Savestates are forge's `forge-state`. The core's section `SGCO` (version 1) has the Z80 and whether the pause
-button was held. Its section `SGBS` (version 2) has the console's RAM, the board's RAM, the video chip, the
-sound chip and the PPI; a state of version 1 has no PPI, and is read with the PPI as at reset. Each chip
-has its own section. Not in a state: the buttons and keys held, which are input; the sound already made; and
-the count of writes that no board took ([memory and cartridges](hw/cartridges.md#how-a-board-with-ram-is-found)).
+Savestates use forge's `forge-state`: root section `SGCO` (v1) wrapping `Z80 ` (v1), `SGBS` (v2,
+still reading v1), and `pause_held`, with `SGBS` nesting `VDP ` (v1) and `SN76` (v1). See
+[Savestates](savestates.md) for the exact file wrapper, section table, validation, and
+layout-pinning tests.
 
 A state can be saved and loaded at the end of any frame. The lab's `steady` check runs a game twice, and once
 more from a state saved halfway, and compares the whole state every second ([the lab](development.md#the-lab)).

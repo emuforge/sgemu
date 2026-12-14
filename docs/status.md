@@ -1,68 +1,63 @@
 # Status
 
-What works today, and what does not. `ROADMAP.md` says what comes next. What games do on sgemu is in
-[its compatibility database](https://emuforge.org/emulators/sgemu/compatibility/), and not here.
+What works today, and what does not, by part of the console and by app. [Roadmap](../ROADMAP.md)
+says what comes next. What individual games do belongs in the
+[compatibility database](https://emuforge.org/emulators/sgemu/compatibility/), never here.
 
 ## The console
 
 | Part | State |
 |---|---|
-| Z80 | All instructions, documented and not, exact to each bus cycle. It passes all 1,604,000 cases of SingleStepTests, all six programs of z80test, and ZEXDOC and ZEXALL on the SG-1000 ([the Z80](hw/z80.md)) |
-| Video chip | The TMS9918A and the TMS9929A: all seven modes, the undocumented ones too, sprites with their limits and flags, the CPU's slots, and the colours from TI's voltages, drawn to the dot. No test program for the chip alone was found, so its tests are made from the documents ([the video chip](hw/vdp.md)) |
-| Sound chip | TI's SN76489AN: three tones, both kinds of noise, volume, and READY on the Z80's `/WAIT`, which costs 30 T-states a write. The analogue side is not there ([the sound chip](hw/psg.md)) |
-| Memory and cartridges | The SG-1000's 1 KB and the SC-3000's 2 KB of RAM, ROM up to 48 KB, and RAM on the board from our own table. No board with banks ([memory and cartridges](hw/cartridges.md)) |
-| Controllers | Two pads and the pause button on `/NMI` ([controllers](hw/controllers.md)) |
-| SC-3000 | Its port decoding, its 8255 PPI, the keyboard's matrix with ghosting, the joysticks and the RESET key ([the SC-3000](hw/sc-3000.md), [the keyboard](hw/keyboard.md)). No cassette or printer |
-| Regions | NTSC (TMS9918A, 262 lines) and PAL (TMS9929A, 313 lines) |
-| No BIOS | The SG-1000 and SC-3000 have none: the Z80 starts in the cartridge |
-| Savestates | All of the console, in forge's `forge-state`, with a version for each section |
+| Z80 | forge's `forge-z80`: all instructions (documented and undocumented), exact to each bus cycle. Passes SingleStepTests, all six programs of z80test, and ZEXDOC/ZEXALL on the SG-1000 ([the Z80](hw/z80.md)) |
+| Video chip | forge's `forge-tms9918`: TMS9918A and TMS9929A, all seven display modes including undocumented bitmap modes, sprites with limits and flags, CPU VRAM slots, and TI voltage-derived RGB palette, drawn lazily to the dot ([the video chip](hw/vdp.md)) |
+| Sound chip | forge's `forge-sn76489`: TI SN76489AN, three tone channels, periodic and white noise, volume, and READY on the Z80's `/WAIT` (30 T-states per write). Analog filtering is not emulated ([the sound chip](hw/psg.md)) |
+| Memory and cartridges | SG-1000 1 KiB RAM, SC-3000 2 KiB RAM, ROM up to 48 KiB, RAM boards (The Castle 8 KiB, Taiwanese RAM A/B, Sega BASIC 32 KiB) via board table or manual Mapper override. No banked mappers ([memory and cartridges](hw/cartridges.md)) |
+| Controllers | Two pads and Pause on `/NMI` ([controllers](hw/controllers.md)) |
+| SC-3000 | Port decoding, 8255 PPI, keyboard matrix with ghosting, joysticks, `RESET` key on `/NMI`, host keyboard mapping, and on-screen virtual keyboard overlay ([the SC-3000](hw/sc-3000.md), [the keyboard](hw/keyboard.md)). No cassette or printer |
+| Regions | NTSC (TMS9918A, 262 lines, 59.92 Hz) and PAL (TMS9929A, 313 lines, 50.16 Hz) |
+| Boot | The SG-1000 and SC-3000 have no BIOS: the Z80 starts directly at `$0000` in the cartridge |
+| Savestates | Full machine state via `forge-state` (`SGCO` v1, `SGBS` v2 with v1 compatibility, `Z80 ` v1, `VDP ` v1, `SN76` v1; [Savestates](savestates.md)) |
 
 ## The app
 
-The app is forge's `forge-app` with sgemu's core: a window, sound, gamepads, the menu, savestates, fast
-forward, screenshots and button mapping are forge's ([cores and front ends](https://github.com/emuforge/harness/blob/main/guides/frontends.md)).
-It reads `.sg` and `.sc` files, and `.zip` files with one in them. Its two settings, **Machine** (Auto, SG-1000
-or SC-3000) and **Region** (NTSC or PAL), take effect at the next reset, as they are which console it is.
-Auto is the SC-3000 for a `.sc` file, or a `.zip` with one in it, and the SG-1000 for any other. On the
-SC-3000, the player's keyboard is its keyboard ([the keyboard](hw/keyboard.md#the-keys-of-the-players-keyboard)).
-
-- **The app has not been tested as a player sees it** ([how](https://github.com/emuforge/harness/blob/main/guides/playbooks/test-app.md)).
-- `apps/sgemu-libretro` is the libretro core, from forge's adapter. It has not been tried in a libretro front
-  end.
+| App | Crate | State |
+|---|---|---|
+| Standalone app | `apps/sgemu` | Implemented on `forge-app`: Linux (x86-64/arm64, glibc/musl), macOS (universal), iOS (arm64), Windows (x86-64), Android (arm64); overlay menu (4:3 TV default), 2 players, SC-3000 keyboard + virtual keypad, 10 savestate slots, `--control`, `--core`, and default-built extras ([Using sgemu](using.md)) |
+| Libretro and `forge-c` core | `apps/sgemu-libretro` | Implemented: single `cdylib` dual-exporting libretro (`retro_*`) and emuforge C API (`emuforge_*` v0.2) with embedded icon, controller layout/SVG assets, and game identification |
+| WebAssembly core | `apps/sgemu-wasm` | Implemented on `forge-wasm`: zero-import `wasm32` module with JS/TS bindings and native `.zip` / `.sg` / `.sc` loading |
+| Developer CLI | `apps/sgemu-dev` | Implemented: headless `run`, `shot`, `verify`, `core`, and `reload` commands with `--board` and `--type` scripting |
+| Compatibility lab | `apps/sgemu-lab` | Implemented on `forge-sweep`: unattended sweeps, playtesting sessions (`play`), board-write notes (`notes`), determinism/savestate checks (`steady`), and result packing |
 
 ## Commandments not kept yet
 
-[What every core has to have](https://github.com/emuforge/harness/blob/main/guides/commandments.md),
-and what is missing here. Take a row out when a test shows that it is kept.
+Against [emuforge's ten commandments](https://github.com/emuforge/harness/blob/main/guides/commandments.md):
 
 | | Missing |
 |---|---|
-| 1, 2 | the C API is not built for sgemu. `--core` and the libretro core are forge's, and have not been tried with sgemu |
-| 4 | button mapping is forge-app's, and has not been tried with a gamepad by a person |
-| 5 | rewind, which forge does not have yet |
-| 6 | a test records the PPI's part of a savestate, and not the whole layout of the sections `SGCO` and `SGBS` |
-| 7 | determinism is by design, and the lab's `steady` check compares runs of a person's games, and runs from a savestate. It is not yet a test that every check runs |
-| 8 | no speed standard yet, and the app is not measured in use, from the core to the screen ([performance](performance.md)) |
-| 9 | the lab is there, and no results are published yet. The app has not been tested as a player sees it, and no binary has been published |
+| 2. One binary | Standalone binaries and `apps/sgemu-libretro` dynamic libraries are packaged separately by forge's release scripts rather than as one single-file binary on every platform |
+| 4. Controls | Full human gamepad playtest across SG-1000 and SC-3000 virtual keyboard controls is still ongoing |
+| 5. The base | Rewind is not wired in `forge-app` yet |
+| 7. Determinism | Determinism is verified by design and `sgemu-lab steady`, not yet as an automated CI gate |
+| 8. A standard build and speed | No automated CI speed benchmark gate yet; whole-app timings with sound and on modest hardware have not been measured ([Performance](performance.md)) |
+| 9. Tested in every mode | CI has no commercial game ROMs, so end-to-end game tests, `--core`, libretro, and `SEGA8_TESTS` suites run locally rather than in CI |
 
 ## Known gaps and guesses
 
-Each is marked "guess" in the code, with what it rests on.
+Each guess is marked "guess" in the code with its source or rationale:
 
-- **Boards:** the table has the boards that were found so far. The RAM adapters that were sold in Taiwan are
-  not documented in what we read, and no board with banks is there. The sizes of some boards' RAM are guesses
-  ([the table](hw/cartridges.md#the-table)).
-- **The Othello Multivision:** its keypad and ports are not documented in what we read. sgemu runs its
-  games as SG-1000 cartridges, with the pads.
-- **The SC-3000:** no cassette, printer, SK-1100 or SF-7000. The open bus reads $FF, where the console gives
-  the byte of the Z80's last refresh cycle. Where the PPI and the video chip both answer, their bytes are
-  ANDed. Port C's row while the PPI is not set up, port B's `/CONT`, and paths of more than one ghost step in
-  the matrix are guesses ([the SC-3000](hw/sc-3000.md), [the keyboard](hw/keyboard.md)).
-- **The console:** RAM at power on (0), what an address with nothing on it reads on the SG-1000 (the high
-  byte of the address, as on the SC-3000), what the bus holds in an interrupt acknowledge ($FF), the odd pad
-  port's bits 4 to 7 (1), and that the pause button and the RESET key make an NMI when pressed and none when
-  let go.
-- **The sound chip:** that READY goes low with `/IORQ` and always for 32 clocks, and the chip's own guesses
+- **Boards:** the board table contains boards discovered so far (and manual overrides cover SG-1000,
+  The Castle 8 KiB, Taiwanese RAM A/B, and Sega BASIC). Banked cartridge boards are not documented
+  in our public sources, and some board RAM sizes are guesses ([the table](hw/cartridges.md#the-table)).
+- **Othello Multivision:** its keypad and ports are not documented in our sources; sgemu runs its
+  cartridges as SG-1000 cartridges with pads.
+- **SC-3000:** no cassette, printer, SK-1100 keyboard add-on, or SF-7000 disk drive. Open bus reads
+  `$FF` rather than the Z80's last refresh byte. Where both PPI and VDP answer, their bytes are
+  ANDed. Port C's row before PPI setup, port B's `/CONT`, and multi-step matrix ghosting paths are
+  guesses ([the SC-3000](hw/sc-3000.md), [the keyboard](hw/keyboard.md)).
+- **Console details:** RAM fill at power-on (`0`), open-bus reads on SG-1000 (high address byte,
+  as on SC-3000), interrupt acknowledge bus byte (`$FF`), odd pad port upper bits (`1`), and
+  falling-edge-only `/NMI` on Pause / `RESET` are guesses.
+- **Sound chip:** READY going low with `/IORQ` for 32 clocks every write and chip-level details
   ([the sound chip](hw/psg.md#gaps-and-guesses)).
-- **The video chip** and **the Z80** list theirs on their pages ([video](hw/vdp.md#gaps-and-guesses),
+- **Video chip and Z80:** each lists its own documented gaps and guesses ([video](hw/vdp.md#gaps-and-guesses),
   [Z80](hw/z80.md#what-is-a-guess-and-where-the-sources-disagree)).
