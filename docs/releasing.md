@@ -47,7 +47,7 @@ Artifacts published for each release (shown with `<prefix>` = `sgemu-<commit>` o
 Every release file carries a GitHub build provenance attestation:
 
 ```sh
-gh attestation verify <file> --repo emuforge/sgemu
+gh attestation verify <file> --repo emuforge/sgemu --signer-repo emuforge/forge
 ```
 
 `sgemu --version` prints the release version or commit hash that a binary was built from.
