@@ -206,6 +206,10 @@ fn write_ppm(console: &Console, path: &Path) -> Result<(), String> {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if matches!(args.first().map(String::as_str), Some("-h" | "--help" | "help")) {
+        print!("{USAGE}");
+        return ExitCode::SUCCESS;
+    }
     let (Some(command), Some(game)) = (args.first(), args.get(1)) else {
         eprint!("{USAGE}");
         return ExitCode::from(2);

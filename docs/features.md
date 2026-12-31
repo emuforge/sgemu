@@ -9,7 +9,7 @@ emuforge emulators alongside SG-1000, SG-1000 II, and SC-3000 hardware emulation
 
 | Feature | State |
 |---|---|
-| Standalone app, `--control`, `--core`, `forge-c` C API (v0.2), libretro core, and WebAssembly core | done: standalone (`apps/sgemu`), dual-export libretro + `forge-c` (`apps/sgemu-libretro`), and zero-import Wasm (`apps/sgemu-wasm`) are published on CI releases ([Releasing](releasing.md)) |
+| Standalone app, `--control`, `--core`, `forge-c` C API, libretro core, and WebAssembly core | done: standalone (`apps/sgemu`), dual-export libretro + `forge-c` (`apps/sgemu-libretro`), and zero-import Wasm (`apps/sgemu-wasm`) are published on CI releases ([Releasing](releasing.md)) |
 | Open games from file picker or command line | done: `.sg`, `.sc`, or `.zip` archives |
 | Shared `forge-app` menu overlay: pause, savestates, controls, settings, reset, quit | done (Reset triggers SC-3000 `RESET` `/NMI` on SC-3000, or reloads the cartridge on SG-1000) |
 | Window, fullscreen, 4:3 TV aspect ratio, integer scaling, VSync, FPS display, screenshots | done |

@@ -88,6 +88,12 @@ When running on an SC-3000, your host keyboard maps directly to the SC-3000's 64
 
 ## Settings
 
+Press `F1`, `Escape`, or the gamepad Guide button in standalone mode to open the shared
+`forge-app` mini-frontend pause menu. It supports gamepad, keyboard, mouse, and touch navigation
+across 16 languages (matching the OS locale automatically), with DPI-aware landscape and portrait
+layouts, ten savestate slot cards with thumbnails, and categorized display, audio, core, controls,
+and touch settings.
+
 The menu contains shared `forge-app` settings (Fullscreen, Aspect, Integer Scale, VSync, Show FPS,
 Volume) plus the console and post-processing settings below (defined in `apps/sgemu/src/lib.rs`).
 Because the SG-1000 and SC-3000 output to a television, the default aspect ratio is 4:3.
@@ -126,7 +132,7 @@ paths on macOS/Windows, and app-private storage on Android/iOS.
 No supported SG-1000 or SC-3000 cartridge board has battery-backed RAM, so sgemu writes no `.sav`
 files. See [Savestates](savestates.md) for the exact savestate format and compatibility rules.
 
-## Platform notes
+## Platform notes and the emuforge ecosystem
 
 - **Linux (x86-64 and arm64, glibc and musl):** Published as `.AppImage` and `.tar.gz` archives
   plus standalone libretro/C core zips. Wayland, X11, and audio backends are loaded at run time.
@@ -138,9 +144,17 @@ files. See [Savestates](savestates.md) for the exact savestate format and compat
   provider.
 - **iOS (arm64):** Published as an unsigned/ad-hoc `.ipa` for sideloading and an iOS core
   framework archive (`-arm64-ios-core.zip`).
+- **WebAssembly (`wasm32`) and [wasmemu](https://emuforge.org/web/):** Zero-import `sgemu.wasm`
+  module paired with `forge`'s shared `emuforge-worker.mjs` runtime and `wasmemu-ui.wasm`
+  in-game overlay. Published automatically to the `stable` and `nightly` channels at
+  `wasmemu.emuforge.org` for embedding with `<emuforge-player>` or bundling with `wasmemu-pack`.
+- **[emuforge frontend](https://emuforge.org/frontend/):** Multi-system desktop and mobile app
+  that fetches sgemu's SHA-256-verified `forge-c` core on demand and shares savestates with
+  standalone builds.
+- **[emuserver](https://emuforge.org/server/):** Self-hosted library server that plays your games
+  in any browser via WebAssembly or streams them from the server, pairs with the emuforge app for
+  native playback, and syncs savestates across devices.
 - **Libretro and `forge-c` front ends:** `apps/sgemu-libretro` dual-exports both the libretro API
-  (`retro_*`) and the emuforge C API (`emuforge_*` v0.2 with embedded icon and controller layout
-  assets). Use the platform `-libretro.zip` archive or run `sgemu --install-libretro DIR`.
-- **WebAssembly (`wasm32`):** The `-wasm32.zip` release contains a zero-import `sgemu.wasm` module,
-  `sgemu.json` metadata, and `emuforge-wasm.mjs` / `emuforge-wasm.d.ts` bindings capable of loading
-  `.sg`, `.sc`, and `.zip` files directly in a browser.
+  (`retro_*`) and emuforge's native `forge-c` C ABI (`emuforge_*`) with embedded icon and
+  controller layout assets. Use the platform `-libretro.zip` archive or run
+  `sgemu --install-libretro DIR`.

@@ -23,7 +23,7 @@ says what comes next. What individual games do belongs in the
 | App | Crate | State |
 |---|---|---|
 | Standalone app | `apps/sgemu` | Implemented on `forge-app`: Linux (x86-64/arm64, glibc/musl), macOS (universal), iOS (arm64), Windows (x86-64), Android (arm64); overlay menu (4:3 TV default), 2 players, SC-3000 keyboard + virtual keypad, 10 savestate slots, `--control`, `--core`, and default-built extras ([Using sgemu](using.md)) |
-| Libretro and `forge-c` core | `apps/sgemu-libretro` | Implemented: single `cdylib` dual-exporting libretro (`retro_*`) and emuforge C API (`emuforge_*` v0.2) with embedded icon, controller layout/SVG assets, and game identification |
+| Libretro and `forge-c` core | `apps/sgemu-libretro` | Implemented: single `cdylib` dual-exporting libretro (`retro_*`) and emuforge `forge-c` C ABI (`emuforge_*`) with embedded icon, controller layout/SVG assets, and game identification |
 | WebAssembly core | `apps/sgemu-wasm` | Implemented on `forge-wasm`: zero-import `wasm32` module with JS/TS bindings and native `.zip` / `.sg` / `.sc` loading |
 | Developer CLI | `apps/sgemu-dev` | Implemented: headless `run`, `shot`, `verify`, `core`, and `reload` commands with `--board` and `--type` scripting |
 | Compatibility lab | `apps/sgemu-lab` | Implemented on `forge-sweep`: unattended sweeps, playtesting sessions (`play`), board-write notes (`notes`), determinism/savestate checks (`steady`), and result packing |

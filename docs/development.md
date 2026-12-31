@@ -6,7 +6,7 @@ You need the Rust toolchain that `rust-toolchain.toml` names.
 cargo build --release
 cargo test --workspace
 tools/check.sh          # everything CI runs; before every push
-tools/check.sh clippy   # only one of its parts: format, clippy, tests, licenses or markdown
+tools/check.sh clippy   # only one of its parts: format, clippy, tests, bins, licenses or markdown
 ```
 
 `tools/check.sh` also needs two tools:
@@ -28,7 +28,7 @@ The menu's **Machine**, **Region**, and **Mapper** settings take effect at the n
 same program serves as the core for a front end (`--core`).
 
 **The libretro / `forge-c` core** (`apps/sgemu-libretro`) dual-exports both the libretro API
-(`retro_*`) and the emuforge C API (`emuforge_*` v0.2). Install the libretro core and its `.info`
+(`retro_*`) and emuforge's `forge-c` C ABI (`emuforge_*`). Install the libretro core and its `.info`
 file into a front end's cores folder with:
 
 ```sh
